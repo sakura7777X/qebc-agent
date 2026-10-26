@@ -1,0 +1,25 @@
+=== RUN   TestPublishedCrossPlatformVector
+--- PASS: TestPublishedCrossPlatformVector (0.01s)
+=== RUN   TestPoC16ByteKeyAndHeaderMAC
+    poc_test.go:40: pair 0: main file key=16 bytes, complete inner age container=1818 bytes, complete outer age container=3477 bytes; two keys recover original
+    poc_test.go:40: pair 1: main file key=16 bytes, complete inner age container=1818 bytes, complete outer age container=3477 bytes; two keys recover original
+    poc_test.go:40: pair 2: main file key=16 bytes, complete inner age container=1818 bytes, complete outer age container=3477 bytes; two keys recover original
+    poc_test.go:81: header MAC failure: age.Decrypt returns no reader; file API creates no plaintext or temporary output
+    poc_test.go:86: all 3 pair wrappers and MAC rejection verified
+--- PASS: TestPoC16ByteKeyAndHeaderMAC (0.01s)
+=== RUN   TestAuthenticatedInnerContextMismatch
+=== RUN   TestAuthenticatedInnerContextMismatch/file_id
+=== RUN   TestAuthenticatedInnerContextMismatch/fingerprint
+=== RUN   TestAuthenticatedInnerContextMismatch/pair
+--- PASS: TestAuthenticatedInnerContextMismatch (0.02s)
+    --- PASS: TestAuthenticatedInnerContextMismatch/file_id (0.01s)
+    --- PASS: TestAuthenticatedInnerContextMismatch/fingerprint (0.00s)
+    --- PASS: TestAuthenticatedInnerContextMismatch/pair (0.00s)
+=== RUN   TestCrossFileBlobSwap
+--- PASS: TestCrossFileBlobSwap (0.01s)
+=== RUN   TestDocumentedBodyEncoding
+--- PASS: TestDocumentedBodyEncoding (0.00s)
+=== RUN   TestPublishedVectorInMemory
+--- PASS: TestPublishedVectorInMemory (0.00s)
+PASS
+ok  	qenc.local/public/internal/threshold	0.047s

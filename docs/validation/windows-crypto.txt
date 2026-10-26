@@ -1,0 +1,122 @@
+=== RUN   TestPoC16ByteKeyAndHeaderMAC
+    poc_test.go:40: pair 0: main file key=16 bytes, complete inner age container=1818 bytes, complete outer age container=3477 bytes; two keys recover original
+    poc_test.go:40: pair 1: main file key=16 bytes, complete inner age container=1818 bytes, complete outer age container=3477 bytes; two keys recover original
+    poc_test.go:40: pair 2: main file key=16 bytes, complete inner age container=1818 bytes, complete outer age container=3477 bytes; two keys recover original
+    poc_test.go:81: header MAC failure: age.Decrypt returns no reader; file API creates no plaintext or temporary output
+    poc_test.go:86: all 3 pair wrappers and MAC rejection verified
+--- PASS: TestPoC16ByteKeyAndHeaderMAC (0.10s)
+=== RUN   TestAuthenticatedInnerContextMismatch
+=== RUN   TestAuthenticatedInnerContextMismatch/file_id
+=== RUN   TestAuthenticatedInnerContextMismatch/fingerprint
+=== RUN   TestAuthenticatedInnerContextMismatch/pair
+--- PASS: TestAuthenticatedInnerContextMismatch (0.18s)
+    --- PASS: TestAuthenticatedInnerContextMismatch/file_id (0.07s)
+    --- PASS: TestAuthenticatedInnerContextMismatch/fingerprint (0.05s)
+    --- PASS: TestAuthenticatedInnerContextMismatch/pair (0.06s)
+=== RUN   TestCrossFileBlobSwap
+--- PASS: TestCrossFileBlobSwap (0.03s)
+=== RUN   TestDeletedBlobFailsWithoutOutput
+=== RUN   TestDeletedBlobFailsWithoutOutput/0
+=== RUN   TestDeletedBlobFailsWithoutOutput/1
+=== RUN   TestDeletedBlobFailsWithoutOutput/2
+--- PASS: TestDeletedBlobFailsWithoutOutput (0.07s)
+    --- PASS: TestDeletedBlobFailsWithoutOutput/0 (0.01s)
+    --- PASS: TestDeletedBlobFailsWithoutOutput/1 (0.05s)
+    --- PASS: TestDeletedBlobFailsWithoutOutput/2 (0.01s)
+=== RUN   TestThreshold
+=== RUN   TestThreshold/AB
+=== RUN   TestThreshold/AC
+=== RUN   TestThreshold/BC
+=== RUN   TestThreshold/ABC
+=== RUN   TestThreshold/reversed
+=== RUN   TestThreshold/zero
+=== RUN   TestThreshold/A
+=== RUN   TestThreshold/B
+=== RUN   TestThreshold/C
+=== RUN   TestThreshold/duplicate
+=== RUN   TestThreshold/foreign
+=== RUN   TestThreshold/mixed
+=== RUN   TestThreshold/two_correct_extra_foreign
+--- PASS: TestThreshold (0.02s)
+    --- PASS: TestThreshold/AB (0.00s)
+    --- PASS: TestThreshold/AC (0.00s)
+    --- PASS: TestThreshold/BC (0.00s)
+    --- PASS: TestThreshold/ABC (0.00s)
+    --- PASS: TestThreshold/reversed (0.00s)
+    --- PASS: TestThreshold/zero (0.00s)
+    --- PASS: TestThreshold/A (0.00s)
+    --- PASS: TestThreshold/B (0.00s)
+    --- PASS: TestThreshold/C (0.00s)
+    --- PASS: TestThreshold/duplicate (0.00s)
+    --- PASS: TestThreshold/foreign (0.00s)
+    --- PASS: TestThreshold/mixed (0.00s)
+    --- PASS: TestThreshold/two_correct_extra_foreign (0.00s)
+=== RUN   TestKeys
+=== RUN   TestKeys/invalid_public_0
+=== RUN   TestKeys/invalid_public_1
+=== RUN   TestKeys/invalid_public_2
+=== RUN   TestKeys/invalid_public_3
+--- PASS: TestKeys (0.02s)
+    --- PASS: TestKeys/invalid_public_0 (0.00s)
+    --- PASS: TestKeys/invalid_public_1 (0.00s)
+    --- PASS: TestKeys/invalid_public_2 (0.00s)
+    --- PASS: TestKeys/invalid_public_3 (0.00s)
+=== RUN   TestWrapperValidation
+=== RUN   TestWrapperValidation/order
+=== RUN   TestWrapperValidation/bad_id
+=== RUN   TestWrapperValidation/oversized
+=== RUN   TestWrapperValidation/unknown_type
+=== RUN   TestWrapperValidation/duplicate
+=== RUN   TestWrapperValidation/extra
+=== RUN   TestWrapperValidation/missing
+=== RUN   TestWrapperValidation/single_secret_raw_attempt_0
+=== RUN   TestWrapperValidation/single_secret_raw_attempt_1
+=== RUN   TestWrapperValidation/single_secret_raw_attempt_2
+--- PASS: TestWrapperValidation (0.04s)
+    --- PASS: TestWrapperValidation/order (0.00s)
+    --- PASS: TestWrapperValidation/bad_id (0.00s)
+    --- PASS: TestWrapperValidation/oversized (0.00s)
+    --- PASS: TestWrapperValidation/unknown_type (0.00s)
+    --- PASS: TestWrapperValidation/duplicate (0.00s)
+    --- PASS: TestWrapperValidation/extra (0.00s)
+    --- PASS: TestWrapperValidation/missing (0.00s)
+    --- PASS: TestWrapperValidation/single_secret_raw_attempt_0 (0.00s)
+    --- PASS: TestWrapperValidation/single_secret_raw_attempt_1 (0.00s)
+    --- PASS: TestWrapperValidation/single_secret_raw_attempt_2 (0.00s)
+=== RUN   TestExclusiveRecipient
+--- PASS: TestExclusiveRecipient (0.06s)
+=== RUN   TestHeaderLimit
+--- PASS: TestHeaderLimit (0.00s)
+=== RUN   TestCiphertextRandomized
+--- PASS: TestCiphertextRandomized (0.00s)
+=== RUN   TestDocumentedBodyEncoding
+--- PASS: TestDocumentedBodyEncoding (0.00s)
+=== RUN   TestPublishedVectorInMemory
+--- PASS: TestPublishedVectorInMemory (0.02s)
+=== RUN   TestBase64BoundaryRules
+=== RUN   TestBase64BoundaryRules/0
+=== RUN   TestBase64BoundaryRules/1
+=== RUN   TestBase64BoundaryRules/2
+=== RUN   TestBase64BoundaryRules/3
+=== RUN   TestBase64BoundaryRules/47
+=== RUN   TestBase64BoundaryRules/48
+=== RUN   TestBase64BoundaryRules/49
+=== RUN   TestBase64BoundaryRules/95
+=== RUN   TestBase64BoundaryRules/96
+=== RUN   TestBase64BoundaryRules/97
+=== RUN   TestBase64BoundaryRules/16384
+--- PASS: TestBase64BoundaryRules (0.00s)
+    --- PASS: TestBase64BoundaryRules/0 (0.00s)
+    --- PASS: TestBase64BoundaryRules/1 (0.00s)
+    --- PASS: TestBase64BoundaryRules/2 (0.00s)
+    --- PASS: TestBase64BoundaryRules/3 (0.00s)
+    --- PASS: TestBase64BoundaryRules/47 (0.00s)
+    --- PASS: TestBase64BoundaryRules/48 (0.00s)
+    --- PASS: TestBase64BoundaryRules/49 (0.00s)
+    --- PASS: TestBase64BoundaryRules/95 (0.00s)
+    --- PASS: TestBase64BoundaryRules/96 (0.00s)
+    --- PASS: TestBase64BoundaryRules/97 (0.00s)
+    --- PASS: TestBase64BoundaryRules/16384 (0.00s)
+=== RUN   TestPublishedFingerprint
+--- PASS: TestPublishedFingerprint (0.01s)
+PASS

@@ -1,0 +1,10 @@
+=== RUN   TestLargeStreaming
+=== RUN   TestLargeStreaming/104857600
+=== RUN   TestLargeStreaming/1073741824
+--- PASS: TestLargeStreaming (8.69s)
+    --- PASS: TestLargeStreaming/104857600 (0.71s)
+    --- PASS: TestLargeStreaming/1073741824 (7.98s)
+PASS
+
+Elapsed: 8.692 seconds
+Maximum resident set: 13332 KiB

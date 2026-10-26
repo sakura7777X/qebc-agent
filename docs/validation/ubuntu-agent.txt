@@ -1,0 +1,25 @@
+=== RUN   TestAgentWorkflow
+--- PASS: TestAgentWorkflow (0.03s)
+=== RUN   TestAutomaticPublicImport
+--- PASS: TestAutomaticPublicImport (0.02s)
+=== RUN   TestCLIErrorContracts
+=== RUN   TestCLIErrorContracts/A
+=== RUN   TestCLIErrorContracts/B
+=== RUN   TestCLIErrorContracts/C
+=== RUN   TestCLIErrorContracts/D
+=== RUN   TestCLIErrorContracts/E
+--- PASS: TestCLIErrorContracts (0.00s)
+    --- PASS: TestCLIErrorContracts/A (0.00s)
+    --- PASS: TestCLIErrorContracts/B (0.00s)
+    --- PASS: TestCLIErrorContracts/C (0.00s)
+    --- PASS: TestCLIErrorContracts/D (0.00s)
+    --- PASS: TestCLIErrorContracts/E (0.00s)
+=== RUN   TestDecryptCLIErrorContracts
+=== RUN   TestDecryptCLIErrorContracts/missing
+=== RUN   TestDecryptCLIErrorContracts/invalid_format
+=== RUN   TestDecryptCLIErrorContracts/duplicate
+--- PASS: TestDecryptCLIErrorContracts (0.02s)
+    --- PASS: TestDecryptCLIErrorContracts/missing (0.00s)
+    --- PASS: TestDecryptCLIErrorContracts/invalid_format (0.00s)
+    --- PASS: TestDecryptCLIErrorContracts/duplicate (0.00s)
+PASS

@@ -1,0 +1,12 @@
+/dist/
+/target/
+*.exe
+*.test
+*.syso
+*.qkey
+*.qpub
+*.qage
+!internal/threshold/testdata/*.qpub
+!internal/threshold/testdata/*.qage
+__pycache__/
+*.pyc

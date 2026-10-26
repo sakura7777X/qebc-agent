@@ -1,0 +1,29 @@
+=== RUN   TestImportLoadReplace
+--- PASS: TestImportLoadReplace (0.03s)
+=== RUN   TestUnsafeConfig
+=== RUN   TestUnsafeConfig/directory_symlink
+=== RUN   TestUnsafeConfig/file_symlink
+=== RUN   TestUnsafeConfig/directory_mode
+=== RUN   TestUnsafeConfig/file_mode
+=== RUN   TestUnsafeConfig/file_hardlink
+=== RUN   TestUnsafeConfig/corrupt
+=== RUN   TestUnsafeConfig/directory_owner
+=== RUN   TestUnsafeConfig/file_owner
+=== RUN   TestUnsafeConfig/fifo
+--- PASS: TestUnsafeConfig (0.06s)
+    --- PASS: TestUnsafeConfig/directory_symlink (0.01s)
+    --- PASS: TestUnsafeConfig/file_symlink (0.01s)
+    --- PASS: TestUnsafeConfig/directory_mode (0.01s)
+    --- PASS: TestUnsafeConfig/file_mode (0.00s)
+    --- PASS: TestUnsafeConfig/file_hardlink (0.00s)
+    --- PASS: TestUnsafeConfig/corrupt (0.01s)
+    --- PASS: TestUnsafeConfig/directory_owner (0.01s)
+    --- PASS: TestUnsafeConfig/file_owner (0.01s)
+    --- PASS: TestUnsafeConfig/fifo (0.01s)
+=== RUN   TestConcurrentImport
+--- PASS: TestConcurrentImport (0.07s)
+=== RUN   TestConfigCancellation
+--- PASS: TestConfigCancellation (0.00s)
+=== RUN   TestDefaultDirectory
+--- PASS: TestDefaultDirectory (0.00s)
+PASS

@@ -1,0 +1,8 @@
+fuzz: elapsed: 0s, gathering baseline coverage: 0/2 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 2/2 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 1354 (451/sec), new interesting: 2 (total: 4)
+fuzz: elapsed: 6s, execs: 1354 (0/sec), new interesting: 2 (total: 4)
+fuzz: elapsed: 9s, execs: 1354 (0/sec), new interesting: 2 (total: 4)
+fuzz: elapsed: 11s, execs: 1354 (0/sec), new interesting: 2 (total: 4)
+PASS
+ok  	qenc.local/public/internal/threshold	11.015s

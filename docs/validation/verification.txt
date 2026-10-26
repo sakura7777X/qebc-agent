@@ -1,0 +1,6 @@
+?   	qenc.local/public/cmd/qenc-decrypt-cli	[no test files]
+?   	qenc.local/public/cmd/qenc-encrypt	[no test files]
+ok  	qenc.local/public/internal/appcli	(cached)
+ok  	qenc.local/public/internal/configstore	(cached)
+ok  	qenc.local/public/internal/securefs	(cached)
+ok  	qenc.local/public/internal/threshold	(cached)

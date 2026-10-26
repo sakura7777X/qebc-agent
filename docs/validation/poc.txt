@@ -1,0 +1,9 @@
+=== RUN   TestPoC16ByteKeyAndHeaderMAC
+    poc_test.go:40: pair 0: main file key=16 bytes, complete inner age container=1818 bytes, complete outer age container=3477 bytes; two keys recover original
+    poc_test.go:40: pair 1: main file key=16 bytes, complete inner age container=1818 bytes, complete outer age container=3477 bytes; two keys recover original
+    poc_test.go:40: pair 2: main file key=16 bytes, complete inner age container=1818 bytes, complete outer age container=3477 bytes; two keys recover original
+    poc_test.go:81: header MAC failure: age.Decrypt returns no reader; file API creates no plaintext or temporary output
+    poc_test.go:86: all 3 pair wrappers and MAC rejection verified
+--- PASS: TestPoC16ByteKeyAndHeaderMAC (0.01s)
+PASS
+ok  	qenc.local/public/internal/threshold	0.019s

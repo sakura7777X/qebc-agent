@@ -1,0 +1,1 @@
+Ubuntu 24.04 static ELF: full-disk error exit 5, no output/temp residue, source unchanged.
