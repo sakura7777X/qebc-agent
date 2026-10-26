@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.qage binary
+*.bin binary
+*.png binary
+*.exe binary
+*.syso binary
+*.zip binary
+*.gz binary
+*.bundle binary
