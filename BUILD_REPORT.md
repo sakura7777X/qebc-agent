@@ -3,6 +3,18 @@
 交付日期：2026-10-27（用户时区）。项目目录 `/workspace/qenc-public`。
 原 `/workspace/qenc` 参考源码未修改。本项目为独立 Go 工程。
 
+## GitHub 发布补测
+
+发布仓库：https://github.com/sakura7777X/qebc-agent（保持原私有可见性）。
+[原生 CI 记录](https://github.com/sakura7777X/qebc-agent/actions/runs/40383944457)：Ubuntu 24.04 与 Windows Server 2022 均完成 vet、
+完整核心/格式/文件系统测试及四程序构建；Ubuntu 另完成 race 和大文件测试。
+Windows 原生 NTFS 的受保护 ACL、密钥生成、原子发布及解密文件操作已通过。
+这补上了先前 Wine 无法验证的核心文件 API，不等于 Windows 10/11 桌面 GUI、高 DPI 验收。
+
+CI 曾发现 Windows checkout 自动 CRLF 转换破坏规范文本向量比对，已加入 .gitattributes：
+规范文本固定 LF，.qage/.bin 等明确二进制。未改变密码格式、指纹计算或认证策略。
+下面保留最初云端验证的边界与历史证据；最新原生测试状态以本节和 CI 记录为准。
+
 ## 目标与构建
 
 - Linux x86_64，面向 Ubuntu 24.04 LTS / AMD EPYC，包括用户给出的 Linux 7.0.0-39 目标。
@@ -71,7 +83,7 @@ Go/依赖/字符串瞬时秘密副本不能保证全部擦除。无应用联网�
 
 ## 未解决的平台验证边界
 
-**原生 Windows 10/11 文件权限、文件发布和完整 GUI 流程尚未实测。**
+**Windows 10/11 桌面 GUI 尚未实测；原生 Windows Server 2022 核心/文件权限/发布测试已补测通过。**
 Wine 9/11 不保留 SE_DACL_PROTECTED，回读 ACL control=0x8004；程序要求保护标志 0x1000，
 连显式 SetSecurityInfo 后也无法确认。因此 Windows 完整文件系统测试在 Wine 中不能通过，
 生成器/解密器在该环境会拒绝写入。没有为让兼容层“通过”而降低发布程序权限要求，

@@ -14,7 +14,8 @@ vendor、Git bundle、SHA256SUMS.txt。公钥/私钥必须由你自行生成；�
 私钥是公开测试夹具，绝不能用于真实数据。
 
 当前发布保留 Windows 验收提示：云端 Windows 构建已完成，Wine 不满足受保护 ACL 检查；
-原生 Windows runner CI 检查核心/文件系统，不代表 Windows 10/11 GUI、高 DPI 真机验收。
+Ubuntu 24.04 和原生 Windows Server 2022 CI 的测试与构建已通过；
+这不代表 Windows 10/11 GUI、高 DPI 真机验收。
 发布说明和 CI 记录如实列出已完成与未完成的验证。
 
 ## Windows 10/11 x64

@@ -33,3 +33,7 @@ sensitive bytes. Therefore Wine is used to check cryptographic byte compatibilit
 negative header/context paths, extended path conversion and window startup, but
 not as evidence of successful native protected-file generation/decryption.
 No test-only ACL bypass exists in the shipped programs.
+
+Publication update: [native Windows Server 2022 CI](https://github.com/sakura7777X/qebc-agent/actions/runs/40383944457) passed the full core,
+format and NTFS filesystem tests and builds. Windows 10/11 desktop GUI, monitor
+scaling and native dialog lifecycle remain separate acceptance items.
