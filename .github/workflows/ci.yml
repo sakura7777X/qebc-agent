@@ -1,0 +1,45 @@
+name: Core and filesystem verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    env:
+      GOTOOLCHAIN: local
+      GOTELEMETRY: 'off'
+      GOPROXY: 'off'
+      GOSUMDB: 'off'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - name: Vet
+        run: go vet -mod=vendor ./...
+      - name: Test core, format and filesystem
+        run: go test -mod=vendor -count=1 ./...
+      - name: Race checks
+        if: runner.os == 'Linux'
+        run: go test -mod=vendor -race ./...
+      - name: Large streaming files
+        if: runner.os == 'Linux'
+        env:
+          QENC_LARGE_TEST: '1'
+        run: go test -mod=vendor ./internal/threshold -run TestLargeStreaming -count=1 -v
+      - name: Build portable tools on Linux
+        if: runner.os == 'Linux'
+        run: sh scripts/build.sh
+      - name: Build portable tools on Windows
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./scripts/build.ps1

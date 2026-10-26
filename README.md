@@ -3,6 +3,20 @@
 公钥加密、三把私钥任意两把解密，不需要 PIN。采用官方 age 的
 ML-KEM-768 + X25519 混合公钥封装和 age 流式认证加密。
 
+## 下载与验证状态
+
+[发布下载](https://github.com/sakura7777X/qebc-agent/releases/tag/v1.0.0) ·
+[CI 运行记录](https://github.com/sakura7777X/qebc-agent/actions) ·
+[完整构建报告](BUILD_REPORT.md) · [协议规范](docs/FORMAT.md)
+
+Release 包含 Linux 静态程序、Windows 窗口生成器/解密器及命令行恢复版、完整源码与
+vendor、Git bundle、SHA256SUMS.txt。公钥/私钥必须由你自行生成；源码 testdata 中的
+私钥是公开测试夹具，绝不能用于真实数据。
+
+当前发布保留 Windows 验收提示：云端 Windows 构建已完成，Wine 不满足受保护 ACL 检查；
+原生 Windows runner CI 检查核心/文件系统，不代表 Windows 10/11 GUI、高 DPI 真机验收。
+发布说明和 CI 记录如实列出已完成与未完成的验证。
+
 ## Windows 10/11 x64
 
 双击 `qenc-keygen.exe`，选择本地保存目录并生成。一套密钥包含：
