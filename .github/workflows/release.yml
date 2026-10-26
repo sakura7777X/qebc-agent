@@ -1,0 +1,47 @@
+name: Build release assets
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag
+        default: v1.0.0
+        required: true
+  push:
+    branches: [release/build-v1.0.0]
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    env:
+      GOTOOLCHAIN: local
+      GOTELEMETRY: 'off'
+      GOPROXY: 'off'
+      GOSUMDB: 'off'
+      RELEASE_TAG: ${{ inputs.tag || 'v1.0.0' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || 'v1.0.0' }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - name: Verify and build from vendored sources
+        run: |
+          sh scripts/verify.sh
+          sh scripts/build.sh
+          python3 scripts/package.py
+      - name: Prepare flat release assets and checksum manifest
+        run: |
+          mkdir -p target/release-assets
+          cp dist/*.zip dist/*.tar.gz dist/*.bundle dist/linux-x86_64/qenc-encrypt dist/windows-x64/*.exe target/release-assets/
+          cd target/release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Upload to existing draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$RELEASE_TAG" target/release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
