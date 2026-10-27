@@ -1,0 +1,8 @@
+Binary transport verification (public test fixture only)
+No user ciphertext or operational private keys were used.
+PASS: UTF-8 replacement round-trip changes binary ciphertext.
+PASS: damaged ciphertext is rejected (exit 6); no plaintext/temp output remains.
+PASS: stored ZIP local byte-for-byte copy and CRC checks.
+PASS: extracted ciphertext SHA-256 matches its pre-package baseline.
+PASS: extracted ciphertext decrypts to identical fixture plaintext.
+This checks local behavior, not any actual chat/GitHub/Drive transfer.

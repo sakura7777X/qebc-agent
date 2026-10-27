@@ -9,6 +9,9 @@ ML-KEM-768 + X25519 混合公钥封装和 age 流式认证加密。
 [CI 运行记录](https://github.com/sakura7777X/qebc-agent/actions) ·
 [完整构建报告](BUILD_REPORT.md) · [协议规范](docs/FORMAT.md)
 
+每日备份与聊天附件交付见 [agent 备份与传输校验](docs/AGENT_BACKUP.md)：
+按二进制上传，分别回读 GitHub/Drive 原件并核对 SHA-256；聊天下载可另包传输 ZIP。
+
 Release 包含 Linux 静态程序、Windows 窗口生成器/解密器及命令行恢复版、完整源码与
 vendor、Git bundle、SHA256SUMS.txt。公钥/私钥必须由你自行生成；源码 testdata 中的
 私钥是公开测试夹具，绝不能用于真实数据。
