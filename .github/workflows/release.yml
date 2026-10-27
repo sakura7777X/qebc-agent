@@ -4,10 +4,8 @@ on:
     inputs:
       tag:
         description: Existing release tag
-        default: v1.0.0
+        default: v1.1.0
         required: true
-  push:
-    branches: [release/build-v1.0.0]
 permissions:
   contents: write
 jobs:
@@ -18,11 +16,11 @@ jobs:
       GOTELEMETRY: 'off'
       GOPROXY: 'off'
       GOSUMDB: 'off'
-      RELEASE_TAG: ${{ inputs.tag || 'v1.0.0' }}
+      RELEASE_TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || 'v1.0.0' }}
+          ref: ${{ inputs.tag }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@v5
@@ -37,7 +35,7 @@ jobs:
       - name: Prepare flat release assets and checksum manifest
         run: |
           mkdir -p target/release-assets
-          cp dist/*.zip dist/*.tar.gz dist/*.bundle dist/linux-x86_64/qenc-encrypt dist/windows-x64/*.exe target/release-assets/
+          cp dist/*.zip dist/*.tar.gz dist/*.bundle dist/linux-x86_64/* dist/windows-x64/*.exe target/release-assets/
           cd target/release-assets
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt

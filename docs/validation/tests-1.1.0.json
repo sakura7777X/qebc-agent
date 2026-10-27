@@ -1,0 +1,15 @@
+{
+  "leaf_tests_passed": 130,
+  "test_pass_events": 149,
+  "failed": [],
+  "skipped_tests": [
+    "TestUnsafeConfig/directory_owner",
+    "TestUnsafeConfig/file_owner"
+  ],
+  "large_tests_enabled": true,
+  "gofmt": "pass",
+  "linux_go_vet": "pass",
+  "windows_go_vet": "pass",
+  "linux_race": "pass",
+  "five_release_builds": "pass"
+}

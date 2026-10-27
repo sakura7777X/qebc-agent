@@ -1,0 +1,18 @@
+{
+  "public_test_keys_only": true,
+  "batch_sizes_bytes": [
+    104857600,
+    1073741824
+  ],
+  "byte_identical": true,
+  "decryption_seconds": 2.535,
+  "peak_decrypt_rss_kib": 13560,
+  "sigterm_exit": 130,
+  "sigterm_completed_preserved": 1,
+  "sigterm_current_failed_cleaned": 1,
+  "sigterm_pending_skipped": 1,
+  "statically_linked": true,
+  "GOAMD64": "v1",
+  "kernel": "6.18.55",
+  "note": "Linux local execution; not the exact user kernel/CPU. wait4 rusage measures the decrypt child process RSS."
+}

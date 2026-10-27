@@ -1,13 +1,13 @@
-# QENC Public 1.0.0
+# QENC Public 1.1.0
 
 公钥加密、三把私钥任意两把解密，不需要 PIN。采用官方 age 的
 ML-KEM-768 + X25519 混合公钥封装和 age 流式认证加密。
 
 ## 下载与验证状态
 
-[发布下载](https://github.com/sakura7777X/qebc-agent/releases/tag/v1.0.0) ·
+[发布下载](https://github.com/sakura7777X/qebc-agent/releases/tag/v1.1.0) ·
 [CI 运行记录](https://github.com/sakura7777X/qebc-agent/actions) ·
-[完整构建报告](BUILD_REPORT.md) · [协议规范](docs/FORMAT.md)
+[本次构建报告](docs/RELEASE_1.1.0.md) · [历史构建报告](BUILD_REPORT.md) · [协议规范](docs/FORMAT.md)
 
 每日备份与聊天附件交付见 [agent 备份与传输校验](docs/AGENT_BACKUP.md)：
 按二进制上传，分别回读 GitHub/Drive 原件并核对 SHA-256；聊天下载可另包传输 ZIP。
@@ -68,6 +68,20 @@ chmod 700 ./qenc-encrypt
 后续省略 --public-key。已有不同公钥时拒绝静默替换。输出默认 `FILE.qage`，
 可以用 `--output PATH` 指定目标；父目录须存在。只处理常规文件，不递归打包目录。
 
+Linux 恢复使用新增的静态程序 `qenc-decrypt-cli`，支持多个文件或目录批量解密，
+兼容 1.0.0 的密文及密钥。Windows 命令行恢复版也获得相同批量接口；GUI 使用方式不变。
+
+```sh
+chmod 700 ./qenc-decrypt-cli
+./qenc-decrypt-cli --input-dir ./backups --recursive \
+  --key /安全目录/A.qkey --key /安全目录/B.qkey \
+  --output-dir ./restored --json
+```
+
+顺序逐个解密，保留扫描目录的相对结构，自动创建缺失输出目录，拒绝覆盖已有文件。
+单文件失败后继续其余文件；全部成功退出 0，批量中有失败退出 7，取消退出 130。
+详细参数、JSON 结构和权限规则见 [Linux 批量解密说明](docs/LINUX_DECRYPT.md)。
+
 ## agent 返回值
 
 `--json` 输出单个 JSON 对象：`ok`、`code`、`output`、`keyset_fingerprint`，错误时另有
@@ -81,6 +95,7 @@ chmod 700 ./qenc-encrypt
 | 4 | 目标已存在 |
 | 5 | 文件/权限/存储操作失败 |
 | 6 | 解密认证或密文格式失败（恢复 CLI） |
+| 7 | 批量解密已完成，但至少一个文件失败 |
 | 130 | 用户取消或 SIGINT/SIGTERM |
 
 同一公钥重复 init 成功，不同公钥必须显式执行：

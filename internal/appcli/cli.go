@@ -13,7 +13,7 @@ import (
 	"qenc.local/public/internal/threshold"
 )
 
-var Version = "1.0.0"
+var Version = "1.1.0"
 
 type Result struct {
 	OK          bool   `json:"ok"`

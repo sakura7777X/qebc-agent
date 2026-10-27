@@ -9,6 +9,7 @@ go tool rsrc -manifest scripts/windows.manifest -arch amd64 -o cmd/qenc-decrypt/
 go tool rsrc -manifest scripts/windows.manifest -arch amd64 -o cmd/qenc-decrypt-cli/rsrc_windows_amd64.syso; CheckExit
 $env:GOOS='linux'; $env:GOARCH='amd64'
 go build -buildvcs=false -mod=vendor -trimpath '-ldflags=-s -w' -o dist/linux-x86_64/qenc-encrypt ./cmd/qenc-encrypt; CheckExit
+go build -buildvcs=false -mod=vendor -trimpath '-ldflags=-s -w' -o dist/linux-x86_64/qenc-decrypt-cli ./cmd/qenc-decrypt-cli; CheckExit
 $env:GOOS='windows'
 go build -buildvcs=false -mod=vendor -trimpath '-ldflags=-s -w -H=windowsgui' -o dist/windows-x64/qenc-keygen.exe ./cmd/qenc-keygen; CheckExit
 go build -buildvcs=false -mod=vendor -trimpath '-ldflags=-s -w -H=windowsgui' -o dist/windows-x64/qenc-decrypt.exe ./cmd/qenc-decrypt; CheckExit

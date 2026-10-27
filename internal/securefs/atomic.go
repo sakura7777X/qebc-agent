@@ -58,6 +58,36 @@ func NewPrivateDir(parent, prefix string) (string, error) {
 	return path, nil
 }
 
+// MakeDirectories creates missing output directories with private permissions.
+// Existing directories keep their permissions; symbolic links are rejected.
+// AtomicWrite separately validates the destination when publishing each file.
+func MakeDirectories(path string) error {
+	abs, e := filepath.Abs(path)
+	if e != nil {
+		return e
+	}
+	parent := filepath.Dir(abs)
+	if parent != abs {
+		if e = MakeDirectories(parent); e != nil {
+			return e
+		}
+	}
+	st, e := os.Lstat(abs)
+	if os.IsNotExist(e) {
+		if e = mkdirPrivate(abs); e != nil && !os.IsExist(e) {
+			return e
+		}
+		st, e = os.Lstat(abs)
+	}
+	if e != nil {
+		return e
+	}
+	if !st.IsDir() || st.Mode()&os.ModeSymlink != 0 {
+		return ErrPermissions
+	}
+	return nil
+}
+
 // OpenRegular opens without FIFO blocking on Linux, then validates the descriptor.
 func OpenRegular(path string) (*os.File, error) {
 	f, e := openRead(path)
