@@ -42,7 +42,11 @@
 用户给出的 Ubuntu 24.04.5 / Linux 7.0.0-39 / AMD EPYC；没有在该具体内核 build 或
 用户服务器上实测，不将静态构建等同于该机器已验收。
 
-Ubuntu 24.04 与原生 Windows Server 2022 的本次 CI 结果将在运行完成后记录。
+[功能提交的原生 CI](https://github.com/sakura7777X/qebc-agent/actions/runs/40588666790)
+已通过：Ubuntu 24.04 完成 vet、完整测试、race、大文件和五程序构建；原生 Windows
+Server 2022 完成 vet、完整核心/批量/权限测试和五程序构建。
+详见 [CI 结果记录](validation/github-ci-1.1.0.json)。随后仅更新文档和 CI Action 固定版本，
+消除旧 Node 20 Action 的弃用提示；不改变已验证的运行时代码。
 Windows 10/11 GUI、高 DPI 真机验收仍沿用原有边界；本次不声称已完成该验收。
 历史完整协议、安全审查及平台验证记录保留于 [BUILD_REPORT.md](../BUILD_REPORT.md)。
 
