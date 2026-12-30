@@ -10,3 +10,9 @@
 !internal/threshold/testdata/*.qage
 __pycache__/
 *.pyc
+/build/
+/desktop/target/
+!internal/threshold/testdata/*.qpub
+!apple/Tests/Fixtures/*
+.DS_Store
+xcuserdata/

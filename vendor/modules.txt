@@ -18,13 +18,6 @@ github.com/akavel/rsrc/coff
 github.com/akavel/rsrc/ico
 github.com/akavel/rsrc/internal
 github.com/akavel/rsrc/rsrc
-# github.com/lxn/walk v0.0.0-20210112085537-c389da54e794
-## explicit
-github.com/lxn/walk
-github.com/lxn/walk/declarative
-# github.com/lxn/win v0.0.0-20210218163916-a377121e959e
-## explicit; go 1.12
-github.com/lxn/win
 # golang.org/x/crypto v0.56.0
 ## explicit; go 1.26.0
 golang.org/x/crypto/chacha20
@@ -40,6 +33,3 @@ golang.org/x/crypto/scrypt
 golang.org/x/sys/cpu
 golang.org/x/sys/unix
 golang.org/x/sys/windows
-# gopkg.in/Knetic/govaluate.v3 v3.0.0
-## explicit
-gopkg.in/Knetic/govaluate.v3

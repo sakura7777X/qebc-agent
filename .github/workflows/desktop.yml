@@ -1,0 +1,110 @@
+name: Windows app
+on:
+  push:
+    branches: [main, v1.3]
+    paths-ignore: ['apple/**', '**.md']
+  workflow_dispatch:
+  workflow_call:
+concurrency:
+  group: desktop-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt --target x86_64-pc-windows-gnu --no-self-update
+          rustup default stable
+      - name: Core
+        run: |
+          ./scripts/build-core.sh linux
+          ./scripts/build-core.sh windows
+      - name: Released 1.1.0 tools, for compatibility checks
+        run: |
+          mkdir -p build/old
+          gh release download v1.1.0 --repo sakura7777X/qebc-agent --dir build/old -p qenc-encrypt -p qenc-decrypt-cli -p qenc-decrypt-cli.exe
+          ( cd build/old && sha256sum -c ../../scripts/released-1.1.0.sha256 && chmod +x qenc-encrypt qenc-decrypt-cli )
+      - name: New bridge against the released 1.1.0 tools, both directions
+        run: QENC_REFERENCE_CLI_DIR="$PWD/build/old" go test -mod=vendor -count=1 -v -run 'Released|Fixture' ./internal/bridge
+      - name: Files made by the released encryptor
+        run: |
+          mkdir -p build/compat
+          cp internal/threshold/testdata/{A,B,C}.txt internal/threshold/testdata/public.qpub build/compat/
+          head -c 5000001 /dev/urandom > build/compat/old-small.bin
+          build/old/qenc-encrypt encrypt --input build/compat/old-small.bin --public-key build/compat/public.qpub --config-dir "$PWD/build/oldconfig" --json
+      - name: Format, lint, unit tests
+        working-directory: desktop
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      - name: Windows program
+        working-directory: desktop
+        run: |
+          cargo clippy --locked --target x86_64-pc-windows-gnu -- -D warnings
+          cargo build --locked --release --target x86_64-pc-windows-gnu
+          cp target/x86_64-pc-windows-gnu/release/QENC.exe ../build/QENC.exe
+          cargo build --locked --profile quick --features shots --target x86_64-pc-windows-gnu
+          cp target/x86_64-pc-windows-gnu/quick/QENC.exe ../build/QENC-shots.exe
+          ls -l ../build/*.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: QENC-windows
+          path: build/QENC.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-test-kit
+          path: |
+            build/QENC-shots.exe
+            build/compat
+            build/old/qenc-decrypt-cli.exe
+          if-no-files-found: error
+  run:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: QENC-windows
+          path: kit
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-test-kit
+          path: kit
+      - name: Real mouse, keyboard, drag and drop
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File desktop\e2e\run.ps1 -Exe kit\QENC.exe -OldCli kit\old\qenc-decrypt-cli.exe -Compat kit\compat -Out screens\real; exit $LASTEXITCODE
+      - name: Every screen
+        if: always()
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force screens\all | Out-Null
+          $env:QENC_SHOTS = (Resolve-Path screens\all).Path; $env:QENC_CONFIG_DIR = "$env:RUNNER_TEMP\shots-config"
+          $p = Start-Process kit\QENC-shots.exe -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'screens timed out' }
+          if ((Get-ChildItem screens\all).Count -lt 18) { throw 'screens missing' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screens-${{ matrix.os }}
+          path: screens
+          if-no-files-found: ignore
