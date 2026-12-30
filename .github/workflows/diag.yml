@@ -16,9 +16,17 @@ jobs:
           ./scripts/build-core.sh windows
           mkdir kit; cp internal/threshold/testdata/public.qpub kit/
           x86_64-w64-mingw32-gcc -Icmd/qenc-core desktop/e2e/diag/t.c build/windows/libqenc.a -o kit/c.exe
-          rustc --target x86_64-pc-windows-gnu desktop/e2e/diag/h.rs -L native=build/windows -l static=qenc -o kit/rust.exe
-          cd desktop; cargo build --locked --profile quick --features shots --target x86_64-pc-windows-gnu
-          cp target/x86_64-pc-windows-gnu/quick/QENC.exe ../kit/shots.exe
+          r() { n=$1; shift; rustc --target x86_64-pc-windows-gnu desktop/e2e/diag/h.rs -L native=build/windows -l static=qenc -o kit/$n.exe "$@" || echo "$n does not link"; }
+          r r0
+          r r1 -C link-arg=-Wl,--disable-high-entropy-va
+          r r2 -C link-arg=-Wl,--disable-dynamicbase -C relocation-model=static
+          r r3 -C link-self-contained=no
+          r r4 -C link-dead-code
+          r r5 -C link-arg=-Wl,--no-gc-sections
+          r r6 -C panic=abort -C link-self-contained=no -C link-arg=-Wl,--no-gc-sections
+          x86_64-w64-mingw32-gcc -Icmd/qenc-core desktop/e2e/diag/t.c build/windows/libqenc.a -o kit/c1.exe -Wl,--dynamicbase,--high-entropy-va
+          x86_64-w64-mingw32-gcc -Icmd/qenc-core desktop/e2e/diag/t.c build/windows/libqenc.a -o kit/c2.exe -Wl,--gc-sections
+          printf 'fn main(){println!("plain")}' > p.rs; rustc --target x86_64-pc-windows-gnu p.rs -o kit/plain.exe
       - uses: actions/upload-artifact@v7
         with: { name: kit, path: kit }
   run:
@@ -30,10 +38,4 @@ jobs:
       - shell: pwsh
         run: |
           cd kit; $ErrorActionPreference='Continue'; $env:RUST_BACKTRACE='full'
-          foreach ($e in 'c','rust') { $p = Start-Process ".\$e.exe" -NoNewWindow -PassThru -RedirectStandardOutput "$e.out" -RedirectStandardError "$e.err"; if (-not $p.WaitForExit(15000)) { "$e hangs"; $p.Kill() } else { "$e exit $('{0:X8}' -f $p.ExitCode)" }; Get-Content "$e.out","$e.err" }
-          mkdir out | Out-Null; $env:QENC_SHOTS=(Resolve-Path out).Path; $env:QENC_CONFIG_DIR="$pwd\cfg"
-          $p = Start-Process .\shots.exe -PassThru -RedirectStandardError s.err -RedirectStandardOutput s.out
-          if (-not $p.WaitForExit(60000)) { 'shots still running'; Get-ChildItem out; $p.Kill() } else { "shots exit $('{0:X8}' -f $p.ExitCode)" }
-          Get-Content s.err, s.out
-          Start-Sleep 3
-          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-5)} -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
+          foreach ($e in (Get-ChildItem *.exe).BaseName) { $p = Start-Process ".\$e.exe" -NoNewWindow -PassThru -RedirectStandardOutput "$e.out" -RedirectStandardError "$e.err"; $null = $p.Handle; if (-not $p.WaitForExit(9000)) { "RESULT $e hangs"; $p.Kill() } else { "RESULT $e exit $('{0:X8}' -f $p.ExitCode) $(Get-Content "$e.out" -Raw)" } }
