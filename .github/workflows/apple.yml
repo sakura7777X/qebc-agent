@@ -35,11 +35,11 @@ jobs:
           path: build/out/QENC-macOS.zip
           if-no-files-found: error
       - run: ./scripts/apple.sh mac-check
-      - name: Open the Mac file with the Go tool
-        run: |
-          go build -o build/dec ./cmd/qenc-decrypt-cli
-          build/dec --input build/out/from-mac.qage --key internal/threshold/testdata/A.txt --key internal/threshold/testdata/B.txt --output "$PWD/build/from-mac.txt" --json
-          [ "$(cat build/from-mac.txt)" = 你好 ]
+      - uses: actions/upload-artifact@v7
+        with:
+          name: made-on-mac
+          path: build/out/from-mac.qage
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -48,6 +48,23 @@ jobs:
             build/screens
             build/logs
           if-no-files-found: ignore
+  mac-file:
+    needs: mac
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: made-on-mac
+      - name: The released 1.1.0 decryptor opens the Mac app's file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.1.0 --repo sakura7777X/qebc-agent -p qenc-decrypt-cli
+          grep ' qenc-decrypt-cli$' scripts/released-1.1.0.sha256 | sha256sum -c
+          chmod +x qenc-decrypt-cli
+          ./qenc-decrypt-cli --input from-mac.qage --key internal/threshold/testdata/A.txt --key internal/threshold/testdata/B.txt --output "$PWD/from-mac.txt" --json
+          [ "$(cat from-mac.txt)" = 你好 ]
   ipa:
     runs-on: macos-15-intel
     timeout-minutes: 40
