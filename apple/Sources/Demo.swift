@@ -27,7 +27,7 @@ enum Demo {
     }
 
     #if DEBUG
-    private static func show(_ name: String, _ model: Model) {
+    static func show(_ name: String, _ model: Model) {
         let id = { (c: String) in c + String(repeating: "0", count: 56) + c }
         let set = KeySet(fingerprint: "7c1e" + String(repeating: "0", count: 56) + "a94f", ids: [id("2b7d"), id("81c0"), id("e5f3")])
         let folder = Files.home

@@ -9,7 +9,7 @@ PROJECT=(-project apple/QENC.xcodeproj -scheme "$([[ $1 == mac-* ]] && echo QENC
 
 xcode() { # log-name arguments...
     local log="build/logs/$1.log"; shift
-    if ! xcodebuild "$@" 2>&1 | tee "$log" | { grep --line-buffered -E "^Test (Case|Suite) |t = .*(Tap|Wait|Find|Check)" || true; }; then
+    if ! xcodebuild "$@" 2>&1 | tee "$log" | { grep --line-buffered -E "^Test (Case|Suite) |t = .*(Tap|Wait|Find|Check)|画面 |^    (字|键) " || true; }; then
         grep -E "error:|failed:|\*\* .* FAILED|Fatal|crashed" "$log" | sort -u | head -80
         tail -25 "$log"; return 1
     fi
