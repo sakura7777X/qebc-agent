@@ -15,8 +15,18 @@ pub fn width(ui: &Ui, text: &str, font: FontId) -> f32 {
         .x
 }
 
-pub fn text(ui: &Ui, pos: Pos2, align: Align2, text: &str, font: FontId, color: Color32) -> Rect {
+/// 只画字。按钮这类控件自己有名字，用这个。
+fn paint(ui: &Ui, pos: Pos2, align: Align2, text: &str, font: FontId, color: Color32) -> Rect {
     ui.painter().text(pos, align, text, font, color)
+}
+
+/// 画一行字，读屏软件也能读到。
+pub fn text(ui: &Ui, pos: Pos2, align: Align2, text: &str, font: FontId, color: Color32) -> Rect {
+    let rect = paint(ui, pos, align, text, font, color);
+    let id = Id::unique(("text", pos.x.to_bits(), pos.y.to_bits(), text));
+    ui.interact(rect, id, Sense::hover())
+        .widget_info(|| WidgetInfo::labeled(Role::Label, true, text));
+    rect
 }
 
 /// 太长时省略中间，保留开头和扩展名。
@@ -112,7 +122,7 @@ pub fn button(ui: &Ui, rect: Rect, label: &str, primary: bool) -> bool {
         Stroke::new(1.0, line),
         StrokeKind::Inside,
     );
-    text(
+    paint(
         ui,
         rect.center(),
         Align2::CENTER_CENTER,
@@ -147,7 +157,7 @@ pub fn link(ui: &Ui, pos: Pos2, align: Align2, label: &str, size: f32, color: Co
         Id::unique(("link", label)),
         label,
     );
-    text(
+    paint(
         ui,
         rect.center(),
         Align2::CENTER_CENTER,
@@ -218,7 +228,7 @@ pub fn segmented(ui: &Ui, right: f32, cy: f32, current: usize, items: &[&str]) -
         } else {
             theme::INK_3.lerp_to_gamma(theme::INK, t)
         };
-        text(
+        paint(
             ui,
             rect.center(),
             Align2::CENTER_CENTER,

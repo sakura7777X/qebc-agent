@@ -2,7 +2,7 @@
 # 用法：powershell -File desktop\e2e\run.ps1 -Exe QENC.exe -OldCli qenc-decrypt-cli.exe -Compat <旧版做的密文> -Out <截图文件夹>
 param([string]$Exe, [string]$OldCli, [string]$Compat, [string]$Out)
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System; using System.Runtime.InteropServices;
 public static class W {
@@ -11,6 +11,9 @@ public static class W {
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
   [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(P p);
+  public struct P { public int X, Y; }
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
   public struct R { public int L, T, Right, B; }
@@ -36,10 +39,27 @@ function Wait-For([scriptblock]$cond, [string]$what, [int]$sec = 25) {
   Shot '出错'; Get-ChildItem -Recurse $root | ForEach-Object { Write-Host $_.FullName $_.Length }
   throw "等不到：$what"
 }
+# 读屏软件能看到的内容：窗口里每一行字、每个按钮和它们的位置。
+function Screen-Items {
+  $r = Rect; $s = Scale
+  $root = [Windows.Automation.AutomationElement]::FromHandle($script:h)
+  foreach ($e in $root.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)) {
+    $c = $e.Current; if (-not $c.Name) { continue }; $b = $c.BoundingRectangle
+    [pscustomobject]@{ Kind = $c.ControlType.ProgrammaticName -replace 'ControlType.', ''; Name = $c.Name
+      X = [Math]::Round(($b.X - $r.L) / $s); Y = [Math]::Round(($b.Y - $r.T) / $s); W = [Math]::Round($b.Width / $s); H = [Math]::Round($b.Height / $s) }
+  }
+}
+function Show-Screen($name) {
+  Write-Host "画面  $name"
+  try { foreach ($i in Screen-Items) {
+    $out = if ($i.X -lt 0 -or $i.Y -lt 0 -or $i.X + $i.W -gt 460 -or $i.Y + $i.H -gt 348) { '  <- 超出窗口' } else { '' }
+    Write-Host ("      {0,-9} {1,4},{2,-4} {3,3}x{4,-3} {5}{6}" -f $i.Kind, $i.X, $i.Y, $i.W, $i.H, $i.Name, $out) } } catch { Write-Host "      读不到：$_" }
+}
 function Rect { $r = New-Object W+R; [W]::GetWindowRect($script:h, [ref]$r) | Out-Null; $r }
 function Scale { $r = Rect; ($r.Right - $r.L) / 460.0 }
 function Shot($name) {
   $script:n++; $r = Rect; $m = 40
+  Show-Screen $name
   $b = New-Object Drawing.Bitmap ($r.Right - $r.L + 2 * $m), ($r.B - $r.T + 2 * $m)
   $g = [Drawing.Graphics]::FromImage($b)
   $g.CopyFromScreen($r.L - $m, $r.T - $m, 0, 0, $b.Size)
@@ -48,6 +68,8 @@ function Shot($name) {
 function Move-To($x, $y) { $r = Rect; $s = Scale; [W]::SetCursorPos([int]($r.L + $x * $s), [int]($r.T + $y * $s)) | Out-Null }
 function Click($x, $y) {
   Move-To $x $y; Start-Sleep -Milliseconds 200
+  $c = [Windows.Forms.Cursor]::Position; $q = New-Object W+P; $q.X = $c.X; $q.Y = $c.Y
+  if ([W]::WindowFromPoint($q) -ne $script:h) { $r = Rect; Write-Host "鼠标下面不是 QENC：鼠标 $($c.X),$($c.Y) 窗口 $($r.L),$($r.T),$($r.Right),$($r.B) 前台 $([W]::GetForegroundWindow()) 本窗口 $($script:h)" }
   [W]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80
   [W]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 400
 }
@@ -93,6 +115,10 @@ function Drag([string[]]$files, [string]$shot) {
 try {
   # 1. 第一次打开，生成密钥
   Start-App; Shot '第一次打开'
+  $r0 = Rect; Move-To 160 24; [W]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200
+  foreach ($d in 10, 30, 60) { [W]::SetCursorPos([int]($r0.L + 160 + $d), [int]($r0.T + 24 + $d)) | Out-Null; Start-Sleep -Milliseconds 100 }
+  [W]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 500; $r1 = Rect
+  Write-Host "窗口从 $($r0.L),$($r0.T) 拖到 $($r1.L),$($r1.T)"
   Click 171 226
   Wait-For { (Get-ChildItem $app -Recurse -Filter *.qkey).Count -eq 3 -and (Get-ChildItem $app -Recurse -Filter public.qpub).Count -eq 1 } '点按钮生成一组密钥，放在程序旁边'
   Shot '生成密钥'

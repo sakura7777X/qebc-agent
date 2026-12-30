@@ -5,11 +5,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="$PWD/build/out"; DERIVED="$PWD/build/derived"; SHOTS="$PWD/build/screens"
 mkdir -p "$OUT" "$SHOTS" build/logs
-PROJECT=(-project apple/QENC.xcodeproj -scheme QENC -derivedDataPath "$DERIVED" COMPILER_INDEX_STORE_ENABLE=NO)
+PROJECT=(-project apple/QENC.xcodeproj -scheme "$([[ $1 == mac-* ]] && echo QENC-Mac || echo QENC)" -derivedDataPath "$DERIVED" COMPILER_INDEX_STORE_ENABLE=NO)
 
 xcode() { # log-name arguments...
     local log="build/logs/$1.log"; shift
-    if ! xcodebuild "$@" > "$log" 2>&1; then
+    if ! xcodebuild "$@" 2>&1 | tee "$log" | { grep --line-buffered -E "^Test (Case|Suite) |t = .*(Tap|Wait|Find|Check)" || true; }; then
         grep -E "error:|failed:|\*\* .* FAILED|Fatal|crashed" "$log" | sort -u | head -80
         tail -25 "$log"; return 1
     fi
@@ -67,15 +67,18 @@ mac-check) # Drive the finished, sandboxed app from outside.
     done ;;
 
 ios-build)
+    xcodebuild "${PROJECT[@]}" ${IOS_MIN:+IPHONEOS_DEPLOYMENT_TARGET=$IOS_MIN} -showdestinations 2>&1 | grep "$DEVICE" || true
     xcode ios-build "${PROJECT[@]}" -destination "platform=iOS Simulator,id=$DEVICE" ${IOS_MIN:+IPHONEOS_DEPLOYMENT_TARGET=$IOS_MIN} \
         CODE_SIGNING_ALLOWED=NO build-for-testing ;;
 
 ios-test)
-    xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+    xcrun simctl bootstatus "$DEVICE" -b | tail -3; date
     rm -rf build/ios.xcresult
     status=0
     xcode ios-test "${PROJECT[@]}" -destination "platform=iOS Simulator,id=$DEVICE" ${IOS_MIN:+IPHONEOS_DEPLOYMENT_TARGET=$IOS_MIN} \
-        CODE_SIGNING_ALLOWED=NO -resultBundlePath build/ios.xcresult test-without-building || status=$?
+        CODE_SIGNING_ALLOWED=NO -resultBundlePath build/ios.xcresult -parallel-testing-enabled NO \
+        -test-timeouts-enabled YES -default-test-execution-time-allowance 300 test-without-building || status=$?
+    date
     mkdir -p "$SHOTS/flow" && xcrun xcresulttool export attachments --path build/ios.xcresult --output-path "$SHOTS/flow" || true
     exit $status ;;
 

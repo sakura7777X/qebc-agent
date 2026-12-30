@@ -148,8 +148,8 @@ Go 主要显式秘密 byte 缓冲区尽量及时 clear，但运行时、字符�
 上面两条编译和检查命令行工具。窗口版：
 
 ```sh
-# Windows 程序（在 Linux 上交叉编译，需要 mingw-w64 和 Rust 的 x86_64-pc-windows-gnu 目标）
-./scripts/build-core.sh windows
+# Windows 程序（在 Windows 的 Git Bash 里编译，需要新版 mingw-w64 的 gcc 和 Rust 的 x86_64-pc-windows-gnu 目标）
+CC=gcc ./scripts/build-core.sh windows
 cd desktop && cargo build --release --target x86_64-pc-windows-gnu
 # Mac 和 iPhone（需要 Mac、Xcode 16 起和 Go）
 ./scripts/apple.sh core && open apple/QENC.xcodeproj

@@ -100,8 +100,10 @@ jobs:
           echo "DEVICE=$id" >> "$GITHUB_ENV"
       - run: ./scripts/apple.sh ios-build
       - run: ./scripts/apple.sh ios-test
-      - if: always()
+        timeout-minutes: 20
+      - if: success() || failure()
         run: ./scripts/apple.sh ios-screens
+        timeout-minutes: 12
       - uses: actions/upload-artifact@v7
         if: always()
         with:

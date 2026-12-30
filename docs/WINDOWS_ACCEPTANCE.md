@@ -1,7 +1,10 @@
 # Windows 10/11 native acceptance
 
-Cloud builds and Wine are not a substitute for these native checks. The project
-uses an old native-window toolkit; critical recovery has a separate CLI executable.
+Since 1.3 the window program is `QENC.exe` (Rust, egui, DirectX 12) in place of the
+two older window tools; the separate command-line decryptor from 1.1.0 is still shipped
+as a second way to recover files. Every build runs QENC.exe on Windows Server 2022 and
+2025 with a real mouse, keyboard and drag-and-drop (`desktop/e2e/run.ps1`), but that is
+not a substitute for the checks below on an ordinary Windows 10/11 desktop.
 
 1. On current Windows 10 and Windows 11 x64 with local NTFS, generate a key set
    using the window. Confirm four files, three distinct native hybrid private
@@ -13,8 +16,9 @@ uses an old native-window toolkit; critical recovery has a separate CLI executab
    all three keys with both window and CLI; compare against independently trusted
    source hashes. Test paths containing Chinese text, spaces, UNC (if needed)
    and long path components within filesystem limits.
-3. Test 100%, 150%, 200% DPI and moving the windows between monitors. Check file
-   pickers, removing a private key, progress, cancel and closing during an active
+3. Test 100%, 150%, 200% DPI and moving the window between monitors. Drag files and
+   folders from Explorer, paste a path copied with "Copy as path", check file pickers,
+   removing a private key, progress, cancel and closing during an active
    operation. The window must stay responsive and clean up normal canceled work.
 4. Corrupt the header MAC, substitute a wrapper from another file, delete each
    wrapper, edit authenticated context and append/truncate payload. No invalid
