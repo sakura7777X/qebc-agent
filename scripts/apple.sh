@@ -67,15 +67,17 @@ mac-check) # Drive the finished, sandboxed app from outside.
     done ;;
 
 ios-build)
-    xcodebuild "${PROJECT[@]}" ${IOS_MIN:+IPHONEOS_DEPLOYMENT_TARGET=$IOS_MIN} -showdestinations 2>&1 | grep "$DEVICE" || true
-    xcode ios-build "${PROJECT[@]}" -destination "platform=iOS Simulator,id=$DEVICE" ${IOS_MIN:+IPHONEOS_DEPLOYMENT_TARGET=$IOS_MIN} \
+    # Xcode only offers simulators the project file itself allows, so lower it in this checkout.
+    [ -z "${IOS_MIN:-}" ] || sed -i '' "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = $IOS_MIN;/" apple/QENC.xcodeproj/project.pbxproj
+    xcodebuild "${PROJECT[@]}" -showdestinations 2>&1 | grep "$DEVICE" || true
+    xcode ios-build "${PROJECT[@]}" -destination "platform=iOS Simulator,id=$DEVICE" \
         CODE_SIGNING_ALLOWED=NO build-for-testing ;;
 
 ios-test)
     xcrun simctl bootstatus "$DEVICE" -b | tail -3; date
     rm -rf build/ios.xcresult
     status=0
-    xcode ios-test "${PROJECT[@]}" -destination "platform=iOS Simulator,id=$DEVICE" ${IOS_MIN:+IPHONEOS_DEPLOYMENT_TARGET=$IOS_MIN} \
+    xcode ios-test "${PROJECT[@]}" -destination "platform=iOS Simulator,id=$DEVICE" \
         CODE_SIGNING_ALLOWED=NO -resultBundlePath build/ios.xcresult -parallel-testing-enabled NO \
         -test-timeouts-enabled YES -default-test-execution-time-allowance 300 test-without-building || status=$?
     date
