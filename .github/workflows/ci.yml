@@ -1,7 +1,7 @@
 name: Core and filesystem verification
 on:
   push:
-    branches: [main]
+    branches: [main, v1.3]
   pull_request:
   workflow_dispatch:
 permissions:

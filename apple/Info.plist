@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>UIFileSharingEnabled</key><true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key><true/>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key><string>local.qenc.ciphertext</string>
+			<key>UTTypeDescription</key><string>QENC 加密文件</string>
+			<key>UTTypeConformsTo</key><array><string>public.data</string></array>
+			<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>qage</string></array></dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key><string>local.qenc.private-key</string>
+			<key>UTTypeDescription</key><string>QENC 私钥</string>
+			<key>UTTypeConformsTo</key><array><string>public.data</string></array>
+			<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>qkey</string></array></dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key><string>local.qenc.public-key</string>
+			<key>UTTypeDescription</key><string>QENC 公钥</string>
+			<key>UTTypeConformsTo</key><array><string>public.data</string></array>
+			<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>qpub</string></array></dict>
+		</dict>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key><string>QENC 文件</string>
+			<key>CFBundleTypeRole</key><string>Editor</string>
+			<key>LSHandlerRank</key><string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array><string>local.qenc.ciphertext</string><string>local.qenc.private-key</string><string>local.qenc.public-key</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>任何文件</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array><string>public.data</string><string>public.folder</string></array>
+		</dict>
+	</array>
+</dict>
+</plist>

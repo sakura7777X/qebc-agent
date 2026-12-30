@@ -1,45 +1,45 @@
-name: Build release assets
+name: Build, test and publish
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing release tag
-        default: v1.1.0
-        required: true
 permissions:
-  contents: write
+  contents: read
 jobs:
-  package:
+  desktop:
+    uses: ./.github/workflows/desktop.yml
+  apple:
+    uses: ./.github/workflows/apple.yml
+  # Publishes only when the commit message says [release], and never touches an
+  # existing release: `gh release create` fails if the tag is already there.
+  publish:
+    needs: [desktop, apple]
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     env:
-      GOTOOLCHAIN: local
-      GOTELEMETRY: 'off'
-      GOPROXY: 'off'
-      GOSUMDB: 'off'
-      RELEASE_TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5, Node 24
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/download-artifact@v8
         with:
-          ref: ${{ inputs.tag }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6, Node 24
-        with:
-          go-version: '1.27.3'
-          cache: false
-      - name: Verify and build from vendored sources
+          path: built
+      - name: Collect the files
         run: |
-          sh scripts/verify.sh
-          sh scripts/build.sh
-          python3 scripts/package.py
-      - name: Prepare flat release assets and checksum manifest
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' desktop/Cargo.toml | head -1)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          mkdir assets
+          cp built/QENC-windows/QENC.exe "assets/QENC-Windows-$version.exe"
+          cp built/QENC-macOS/QENC-macOS.zip "assets/QENC-macOS-$version.zip"
+          cp built/QENC-iOS/QENC-iOS.ipa "assets/QENC-iPhone-$version.ipa"
+          # The command line tools have not changed since 1.1.0: ship the same bytes.
+          gh release download v1.1.0 --dir assets -p qenc-encrypt -p qenc-decrypt-cli -p qenc-decrypt-cli.exe
+          (cd assets && sha256sum -c ../scripts/released-1.1.0.sha256)
+          (cd assets && sha256sum * > "SHA256SUMS-v$version.txt" && cat SHA256SUMS*)
+      - name: Publish
         run: |
-          mkdir -p target/release-assets
-          cp dist/*.zip dist/*.tar.gz dist/*.bundle dist/linux-x86_64/* dist/windows-x64/*.exe target/release-assets/
-          cd target/release-assets
-          sha256sum * > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-      - name: Upload to existing draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$RELEASE_TAG" target/release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
+          gh release create "v$VERSION" assets/* --target "$GITHUB_SHA" --latest \
+            --title "QENC $VERSION" --notes-file "docs/RELEASE_$VERSION.md"
+          gh release view "v$VERSION" --json url,assets --jq '.url, (.assets[] | "\(.name) \(.size)")'

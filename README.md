@@ -1,38 +1,45 @@
-# QENC Public 1.1.0
+# QENC 1.3.0
 
 公钥加密、三把私钥任意两把解密，不需要 PIN。采用官方 age 的
 ML-KEM-768 + X25519 混合公钥封装和 age 流式认证加密。
 
-## 下载与验证状态
+拖进去就加密，再拖进去就解密。Windows、Mac、iPhone 三个窗口版，外加 Linux 命令行。
 
-[发布下载](https://github.com/sakura7777X/qebc-agent/releases/tag/v1.1.0) ·
-[CI 运行记录](https://github.com/sakura7777X/qebc-agent/actions) ·
-[本次构建报告](docs/RELEASE_1.1.0.md) · [历史构建报告](BUILD_REPORT.md) · [协议规范](docs/FORMAT.md)
+<p><img src="docs/images/windows-home.png" width="420" alt="Windows 首页"> <img src="docs/images/windows-keys.png" width="420" alt="Windows 密钥页"></p>
 
-每日备份与聊天附件交付见 [agent 备份与传输校验](docs/AGENT_BACKUP.md)：
-按二进制上传，分别回读 GitHub/Drive 原件并核对 SHA-256；聊天下载可另包传输 ZIP。
+## 下载
 
-Release 包含 Linux 静态程序、Windows 窗口生成器/解密器及命令行恢复版、完整源码与
-vendor、Git bundle、SHA256SUMS.txt。公钥/私钥必须由你自行生成；源码 testdata 中的
-私钥是公开测试夹具，绝不能用于真实数据。
+到[发布页](https://github.com/sakura7777X/qebc-agent/releases/latest)按设备选一个：
 
-当前发布保留 Windows 验收提示：云端 Windows 构建已完成，Wine 不满足受保护 ACL 检查；
-Ubuntu 24.04 和原生 Windows Server 2022 CI 的测试与构建已通过；
-这不代表 Windows 10/11 GUI、高 DPI 真机验收。
-发布说明和 CI 记录如实列出已完成与未完成的验证。
+| 设备 | 文件 | 说明 |
+|---|---|---|
+| Windows 10 / 11 | `QENC-Windows-1.3.0.exe` | 双击就用，不用安装。加密、解密、生成密钥都在这一个程序里 |
+| Mac（macOS 15 起） | `QENC-macOS-1.3.0.zip` | Intel 和 Apple 芯片通用。没有经过 Apple 公证，第一次打开见下文 |
+| iPhone / iPad（16.5 起） | `QENC-iPhone-1.3.0.ipa` | 用巨魔（TrollStore）安装，会直接替换旧版并保留里面的密钥 |
+| Linux x86_64 | `qenc-encrypt`、`qenc-decrypt-cli` | 和 1.1.0 完全相同的文件 |
 
-## Windows 10/11 x64
+加密格式从 1.0.0 起没有变过，各版本、各平台做的文件都能互相解开。
+版本说明见 [1.3.0](docs/RELEASE_1.3.0.md)，格式见[协议规范](docs/FORMAT.md)，历史记录见[构建报告](BUILD_REPORT.md)。
 
-双击 `qenc-keygen.exe`，选择本地保存目录并生成。一套密钥包含：
+## 怎么用（Windows、Mac、iPhone 相同）
 
-- `public.qpub`：三个公钥组成的公开文件，可交给 Linux agent。
-- 三个 `<公钥指纹>.qkey`：三个独立私钥文件；任意两个可以解密。请将私钥分开保管并离线备份。
+1. 第一次打开，点「生成新密钥」；已经有密钥就把密钥文件拖进来。
+2. 把文件拖进窗口：普通文件自动加密成 `.qage`，`.qage` 自动解密。
+3. 也可以点窗口选文件，或复制文件、复制路径后粘贴进来（Ctrl+V / ⌘V）。整个文件夹也行。
 
-双击 `qenc-decrypt.exe`，选择 `.qage` 密文、两份不同的私钥及已存在的输出目录。
-解密器也接受三份私钥。已有同名目标时拒绝覆盖，失败不发布部分明文。
-三个 Windows 程序均为 portable x64，无需安装 Go、浏览器或 WebView。
+- 成品存在哪：Windows 默认在程序旁边，Mac 默认在源文件旁边，iPhone 在「文件」App 的 QENC 文件夹。设置里都能改。
+- 同名文件从不覆盖，会另起名字，比如「报告 (2).txt」。原文件不会改动。
+- 解密需要三把私钥里的任意两把。缺密钥时会告诉你差几把，补上后自动接着做。
+- 程序只记住密钥文件在哪，从不保存私钥内容。设置里可以关掉。
+- **三把私钥请分开备份。丢了两把，文件就再也解不开。**
 
-命令行恢复入口（与窗口版共用同一核心）：
+一套密钥包含 `public.qpub`（公钥，可以交给 Linux agent）和三个 `<编号>.qkey`（私钥）。
+
+Mac 第一次打开被拦住时：到「系统设置 › 隐私与安全性」，在最下面点「仍要打开」。
+
+## Windows 命令行
+
+`qenc-decrypt-cli.exe` 与窗口版共用同一核心：
 
 ```powershell
 .\qenc-decrypt-cli.exe --input "D:\backup.zip.qage" `
@@ -69,7 +76,7 @@ chmod 700 ./qenc-encrypt
 可以用 `--output PATH` 指定目标；父目录须存在。只处理常规文件，不递归打包目录。
 
 Linux 恢复使用新增的静态程序 `qenc-decrypt-cli`，支持多个文件或目录批量解密，
-兼容 1.0.0 的密文及密钥。Windows 命令行恢复版也获得相同批量接口；GUI 使用方式不变。
+兼容 1.0.0 的密文及密钥。Windows 命令行恢复版也获得相同批量接口。
 
 ```sh
 chmod 700 ./qenc-decrypt-cli
@@ -138,6 +145,18 @@ Go 主要显式秘密 byte 缓冲区尽量及时 clear，但运行时、字符�
 ./scripts/verify.sh
 ```
 
-Windows 上可运行 `powershell -ExecutionPolicy Bypass -File scripts/build.ps1`。
-第三方代码与许可证见 vendor 和 THIRD_PARTY_LICENSES.txt。GUI 使用 Walk/Win。
+上面两条编译和检查命令行工具。窗口版：
+
+```sh
+# Windows 程序（在 Windows 的 Git Bash 里编译，需要新版 mingw-w64 的 gcc 和 Rust 的 x86_64-pc-windows-gnu 目标）
+CC=gcc ./scripts/build-core.sh windows
+cd desktop && cargo build --release --target x86_64-pc-windows-gnu
+# Mac 和 iPhone（需要 Mac、Xcode 16 起和 Go）
+./scripts/apple.sh core && open apple/QENC.xcodeproj
+```
+
+目录：`internal/` 加密核心，`cmd/qenc-core` 给各平台用的接口，`desktop/` Windows 界面，
+`apple/` Mac 和 iPhone 界面，`design/` 图标（用代码画）。
+第三方代码与许可证见 vendor 和 THIRD_PARTY_LICENSES.txt。窗口界面的第三方代码见
+desktop/THIRD_PARTY_LICENSES.txt。
 交付源码 ZIP 与 Git bundle 均应下载保存；工作区文件链接不是永久备份。
