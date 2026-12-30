@@ -17,6 +17,18 @@ public static class W {
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
   public struct R { public int L, T, Right, B; }
+  delegate bool Each(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  // 程序会顺带开几个看不见的小辅助窗口，要找的是最大的那个。
+  public static IntPtr Main(int pid) {
+    IntPtr best = IntPtr.Zero; int area = 10000;
+    EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); R r;
+      if (p == pid && IsWindowVisible(h) && GetWindowRect(h, out r)) { int a = (r.Right - r.L) * (r.B - r.T); if (a > area) { area = a; best = h; } }
+      return true; }, IntPtr.Zero);
+    return best;
+  }
 }
 '@
 [W]::SetProcessDPIAware() | Out-Null
@@ -84,15 +96,14 @@ function Start-App([string[]]$files) {
   if ($files) { $a.ArgumentList = ($files | ForEach-Object { '"' + $_ + '"' }) }
   $script:proc = Start-Process @a
   $end = (Get-Date).AddSeconds(40)
-  do { Start-Sleep -Milliseconds 300; $script:proc.Refresh() } while ($script:proc.MainWindowHandle -eq 0 -and -not $script:proc.HasExited -and (Get-Date) -lt $end)
-  if ($script:proc.HasExited -or $script:proc.MainWindowHandle -eq 0) { Get-Content (Join-Path $root 'stderr.txt'); throw 'QENC 没能打开窗口' }
-  $script:h = $script:proc.MainWindowHandle
+  do { Start-Sleep -Milliseconds 300; $script:h = [W]::Main($script:proc.Id) } while ($script:h -eq [IntPtr]::Zero -and -not $script:proc.HasExited -and (Get-Date) -lt $end)
+  if ($script:proc.HasExited -or $script:h -eq [IntPtr]::Zero) { Get-Content (Join-Path $root 'stderr.txt'); throw 'QENC 没能打开窗口' }
   [W]::SetWindowPos($script:h, [IntPtr](-1), 420, 160, 0, 0, 1) | Out-Null
   [W]::SetForegroundWindow($script:h) | Out-Null
   Start-Sleep -Seconds 2
 }
 function Stop-App {
-  $script:proc.CloseMainWindow() | Out-Null
+  Click 434 24
   if (-not $script:proc.WaitForExit(10000)) { $script:proc.Kill(); throw 'QENC 没有正常退出' }
 }
 # 另开一个小窗口当「资源管理器」，按住鼠标把文件真的拖过去。
