@@ -1,0 +1,39 @@
+name: Windows start-up diagnosis
+on:
+  push:
+    branches: [v1.3]
+    paths: ['.github/workflows/diag.yml']
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version: '1.27.3', cache: false }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq gcc-mingw-w64-x86-64-posix
+          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu --no-self-update; rustup default stable
+          ./scripts/build-core.sh windows
+          mkdir kit; cp internal/threshold/testdata/public.qpub kit/
+          x86_64-w64-mingw32-gcc -Icmd/qenc-core desktop/e2e/diag/t.c build/windows/libqenc.a -o kit/c.exe
+          rustc --target x86_64-pc-windows-gnu desktop/e2e/diag/h.rs -L native=build/windows -l static=qenc -o kit/rust.exe
+          cd desktop; cargo build --locked --profile quick --features shots --target x86_64-pc-windows-gnu
+          cp target/x86_64-pc-windows-gnu/quick/QENC.exe ../kit/shots.exe
+      - uses: actions/upload-artifact@v7
+        with: { name: kit, path: kit }
+  run:
+    needs: build
+    runs-on: windows-2025
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: kit, path: kit }
+      - shell: pwsh
+        run: |
+          cd kit; $ErrorActionPreference='Continue'; $env:RUST_BACKTRACE='full'
+          foreach ($e in 'c','rust') { $p = Start-Process ".\$e.exe" -NoNewWindow -PassThru -RedirectStandardOutput "$e.out" -RedirectStandardError "$e.err"; if (-not $p.WaitForExit(15000)) { "$e hangs"; $p.Kill() } else { "$e exit $('{0:X8}' -f $p.ExitCode)" }; Get-Content "$e.out","$e.err" }
+          mkdir out | Out-Null; $env:QENC_SHOTS=(Resolve-Path out).Path; $env:QENC_CONFIG_DIR="$pwd\cfg"
+          $p = Start-Process .\shots.exe -PassThru -RedirectStandardError s.err -RedirectStandardOutput s.out
+          if (-not $p.WaitForExit(60000)) { 'shots still running'; Get-ChildItem out; $p.Kill() } else { "shots exit $('{0:X8}' -f $p.ExitCode)" }
+          Get-Content s.err, s.out
+          Start-Sleep 3
+          Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=(Get-Date).AddMinutes(-5)} -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
