@@ -62,7 +62,7 @@ final class FlowTests: XCTestCase {
         app.launchArguments = []
         app.launch()
         wait("选文件就开始")
-        wait("公钥和 3 把私钥都在")
+        XCTAssertTrue(app.buttons["公钥和 3 把私钥都在"].waitForExistence(timeout: 60), "重新打开后不记得密钥了")
         app.buttons["选择文件"].tap()
         sleep(4)
         shot("8-picker")

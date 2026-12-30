@@ -48,9 +48,9 @@ struct PhoneView: View {
             if showsLibrary {
                 LibraryView(model: model)
             } else {
-                Button { model.page = .keys } label: { KeyStatus(model: model) }
+                Button { model.page = .keys } label: { KeyStatus(model: model).padding(.horizontal, 24).frame(height: 44) }
                     .buttonStyle(QuietButton()).disabled(model.busy)
-                    .padding(.vertical, 16)
+                    .padding(.vertical, 3)
             }
         }
         .frame(maxWidth: 560).frame(maxWidth: .infinity)
