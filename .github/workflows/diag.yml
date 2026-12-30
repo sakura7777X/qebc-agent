@@ -13,21 +13,34 @@ jobs:
       - run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq gcc-mingw-w64-x86-64-posix lld
           rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu --no-self-update; rustup default stable
+          rustup toolchain install 1.90.0 --profile minimal --target x86_64-pc-windows-gnu --no-self-update
           ./scripts/build-core.sh windows
-          mkdir kit; cp internal/threshold/testdata/public.qpub kit/
-          x86_64-w64-mingw32-gcc -Icmd/qenc-core desktop/e2e/diag/t.c build/windows/libqenc.a -o kit/c.exe
+          mkdir kit lld; printf '#!/bin/sh\nexec ld.lld "$@"\n' > lld/ld; chmod +x lld/ld
+          L="-C link-arg=-B$PWD/lld"
           r() { n=$1; shift; rustc --target x86_64-pc-windows-gnu desktop/e2e/diag/h.rs -L native=build/windows -l static=qenc -o kit/$n.exe "$@" || echo "$n does not link"; }
-          r r0
-          r r2 -C link-arg=-Wl,--disable-dynamicbase -C relocation-model=static
-          r l1 -C link-arg=-fuse-ld=lld
-          r l2 -C link-arg=-fuse-ld=lld -C link-self-contained=no
-          r l3 -C link-arg=-fuse-ld=lld -C panic=abort -C opt-level=3 -C lto=fat -C strip=symbols
-          x86_64-w64-mingw32-gcc -Icmd/qenc-core desktop/e2e/diag/t.c build/windows/libqenc.a -o kit/c1.exe -Wl,--dynamicbase,--high-entropy-va
-          x86_64-w64-mingw32-gcc -Icmd/qenc-core desktop/e2e/diag/t.c build/windows/libqenc.a -o kit/c2.exe -Wl,--gc-sections
-          printf 'fn main(){println!("plain")}' > p.rs; rustc --target x86_64-pc-windows-gnu p.rs -o kit/plain.exe; rustc --target x86_64-pc-windows-gnu p.rs -o kit/plainlld.exe -C link-arg=-fuse-ld=lld
-          (cd desktop && RUSTFLAGS='-C link-arg=-fuse-ld=lld' cargo build --locked --profile quick --features shots --target x86_64-pc-windows-gnu && cp target/x86_64-pc-windows-gnu/quick/QENC.exe ../kit/shots.exe)
+          r lcore $L
+          printf 'fn main(){println!("plain")}' > p.rs
+          rustc --target x86_64-pc-windows-gnu p.rs -o kit/lplain.exe $L
+          rustc +1.90.0 --target x86_64-pc-windows-gnu p.rs -o kit/oldplain.exe
+          rustc --target x86_64-pc-windows-gnu p.rs -o kit/nodyn.exe -C link-arg=-Wl,--disable-dynamicbase
+          rustc --target x86_64-pc-windows-gnu p.rs -o kit/static.exe -C relocation-model=static
+          (cd desktop && RUSTFLAGS="$L" cargo build --locked --profile quick --features shots --target x86_64-pc-windows-gnu && cp target/x86_64-pc-windows-gnu/quick/QENC.exe ../kit/shots.exe)
       - uses: actions/upload-artifact@v7
         with: { name: kit, path: kit }
+  native:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version: '1.27.3', cache: false }
+      - shell: bash
+        run: |
+          gcc --version | head -1; ld --version | head -1
+          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu --no-self-update; rustup default stable
+          CGO_ENABLED=1 go build -buildvcs=false -mod=vendor -trimpath -ldflags='-s -w' -buildmode=c-archive -o build/windows/libqenc.a ./cmd/qenc-core
+          printf 'fn main(){println!("plain")}' > p.rs
+          rustc --target x86_64-pc-windows-gnu p.rs -o np.exe && { ./np.exe; echo "RESULT nplain $?"; }
+          rustc --target x86_64-pc-windows-gnu desktop/e2e/diag/h.rs -L native=build/windows -l static=qenc -o nc.exe && { ./nc.exe; echo "RESULT ncore $?"; }
   run:
     needs: build
     runs-on: windows-2025
