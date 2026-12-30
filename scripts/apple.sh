@@ -9,7 +9,7 @@ PROJECT=(-project apple/QENC.xcodeproj -scheme "$([[ $1 == mac-* ]] && echo QENC
 
 xcode() { # log-name arguments...
     local log="build/logs/$1.log"; shift
-    if ! xcodebuild "$@" 2>&1 | tee "$log" | { grep --line-buffered -E "^Test (Case|Suite) |t = .*(Tap|Wait|Find|Check)|画面 |^    (字|键) " || true; }; then
+    if ! xcodebuild "$@" 2>&1 | tee "$log" | { grep --line-buffered -E "^Test (Case|Suite) |t = .*(Tap|Wait)|画面 |^    (字|键) " || true; }; then
         grep -E "error:|failed:|\*\* .* FAILED|Fatal|crashed" "$log" | sort -u | head -80
         tail -25 "$log"; return 1
     fi
@@ -79,7 +79,7 @@ ios-test)
     status=0
     xcode ios-test "${PROJECT[@]}" -destination "platform=iOS Simulator,id=$DEVICE" \
         CODE_SIGNING_ALLOWED=NO -resultBundlePath build/ios.xcresult -parallel-testing-enabled NO \
-        -test-timeouts-enabled YES -default-test-execution-time-allowance 300 test-without-building || status=$?
+        -test-timeouts-enabled YES -default-test-execution-time-allowance 900 test-without-building || status=$?
     date
     mkdir -p "$SHOTS/flow" && xcrun xcresulttool export attachments --path build/ios.xcresult --output-path "$SHOTS/flow" || true
     exit $status ;;

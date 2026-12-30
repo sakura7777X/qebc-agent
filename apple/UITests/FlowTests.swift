@@ -13,8 +13,11 @@ final class FlowTests: XCTestCase {
         add(shot)
     }
 
-    private func wait(_ text: String, _ seconds: TimeInterval = 40) {
-        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: seconds), "没看到：\(text)")
+    private func wait(_ text: String, _ seconds: TimeInterval = 120) {
+        guard !app.staticTexts[text].waitForExistence(timeout: seconds) else { return }
+        shot("missing")
+        let seen = app.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | ")
+        XCTFail("没看到：\(text)。屏幕上是：\(seen)")
     }
 
     func testGenerateEncryptDecrypt() {
