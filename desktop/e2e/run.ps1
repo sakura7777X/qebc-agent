@@ -22,7 +22,7 @@ public static class W {
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
   // 程序会顺带开几个看不见的小辅助窗口，要找的是最大的那个。
-  public static IntPtr Main(int pid) {
+  public static IntPtr Biggest(int pid) {
     IntPtr best = IntPtr.Zero; int area = 10000;
     EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); R r;
       if (p == pid && IsWindowVisible(h) && GetWindowRect(h, out r)) { int a = (r.Right - r.L) * (r.B - r.T); if (a > area) { area = a; best = h; } }
@@ -96,7 +96,7 @@ function Start-App([string[]]$files) {
   if ($files) { $a.ArgumentList = ($files | ForEach-Object { '"' + $_ + '"' }) }
   $script:proc = Start-Process @a
   $end = (Get-Date).AddSeconds(40)
-  do { Start-Sleep -Milliseconds 300; $script:h = [W]::Main($script:proc.Id) } while ($script:h -eq [IntPtr]::Zero -and -not $script:proc.HasExited -and (Get-Date) -lt $end)
+  do { Start-Sleep -Milliseconds 300; $script:h = [W]::Biggest($script:proc.Id) } while ($script:h -eq [IntPtr]::Zero -and -not $script:proc.HasExited -and (Get-Date) -lt $end)
   if ($script:proc.HasExited -or $script:h -eq [IntPtr]::Zero) { Get-Content (Join-Path $root 'stderr.txt'); throw 'QENC 没能打开窗口' }
   [W]::SetWindowPos($script:h, [IntPtr](-1), 420, 160, 0, 0, 1) | Out-Null
   [W]::SetForegroundWindow($script:h) | Out-Null
