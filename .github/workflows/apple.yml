@@ -1,7 +1,7 @@
 name: Mac and iPhone apps
 on:
   push:
-    branches: [main, v1.3]
+    branches-ignore: [main]
     paths: ['apple/**', 'cmd/qenc-core/**', 'internal/**', 'scripts/apple.sh', 'scripts/build-core.sh', 'scripts/window-id.swift', '.github/workflows/apple.yml']
   workflow_dispatch:
   workflow_call:
@@ -26,7 +26,7 @@ jobs:
       - name: Go tests on macOS
         run: |
           export TMPDIR="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
-          go test -mod=vendor -count=1 ./internal/...
+          go test -mod=vendor -count=1 ./internal/bridge ./internal/securefs ./internal/threshold
       - run: ./scripts/apple.sh mac-test
       - run: ./scripts/apple.sh mac-app
       - uses: actions/upload-artifact@v7

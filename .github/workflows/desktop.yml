@@ -1,7 +1,7 @@
 name: Windows app
 on:
   push:
-    branches: [main, v1.3]
+    branches-ignore: [main]
     paths-ignore: ['apple/**', '**.md']
   workflow_dispatch:
   workflow_call:
@@ -27,6 +27,13 @@ jobs:
           sudo apt-get install -y -qq gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
           rustup toolchain install stable --profile minimal --component clippy,rustfmt --target x86_64-pc-windows-gnu --no-self-update
           rustup default stable
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/target
+          key: rust-${{ hashFiles('desktop/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: rust-${{ hashFiles('desktop/Cargo.lock') }}-
       - name: Core
         run: |
           ./scripts/build-core.sh linux
