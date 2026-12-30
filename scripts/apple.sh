@@ -26,7 +26,7 @@ mac-test)
 
 mac-app)
     xcode mac-app "${PROJECT[@]}" -configuration Release -destination 'generic/platform=macOS' \
-        ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- build
+        ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build
     APP="$DERIVED/Build/Products/Release/QENC.app"
     lipo -archs "$APP/Contents/MacOS/QENC"
     codesign --verify --strict --verbose=2 "$APP"
