@@ -215,7 +215,7 @@ struct StageCard: View {
     }
 
     private func place(_ report: Report) -> String {
-        guard let folder = report.made.last?.url.deletingLastPathComponent() else { return "" }
+        guard let folder = report.folder else { return "" }
         #if os(iOS)
         let inside = folder.standardizedFileURL.path.hasPrefix(Files.home.standardizedFileURL.path)
         return inside ? "在「文件」App › 我的 iPhone › QENC" : "在「\(folder.lastPathComponent)」文件夹"

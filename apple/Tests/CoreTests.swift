@@ -197,6 +197,16 @@ final class EngineTests: Fixtures {
         XCTAssertThrowsError(try again.addPrivate(write("x.qkey", Data("nope".utf8))))
     }
 
+    func testSharedFolderOfResults() {
+        func folder(_ paths: [String]) -> String? {
+            Report(made: paths.map { .init(url: URL(fileURLWithPath: $0), bytes: 1) }).folder?.path
+        }
+        XCTAssertEqual(folder(["/a/相册/1", "/a/相册/海边/2"]), "/a/相册")
+        XCTAssertEqual(folder(["/a/b/1"]), "/a/b")
+        XCTAssertNil(folder(["/a/1", "/b/2"]))
+        XCTAssertNil(folder([]))
+    }
+
     func testPastedPaths() throws {
         let file = try write("资料 1.txt", Data("x".utf8))
         XCTAssertEqual(PathText.parse("\"\(file.path)\"\n/no/such\nhello").map(\.path), [file.path])

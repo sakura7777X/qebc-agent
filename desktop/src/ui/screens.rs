@@ -684,12 +684,8 @@ fn done(ui: &Ui, l: &Layout, r: &Report, out: &mut Actions) {
         return;
     }
     let bytes: u64 = r.made.iter().map(|m| m.bytes).sum();
-    let place = r
-        .made
-        .last()
-        .and_then(|m| m.path.parent())
-        .map(|d| d.display().to_string());
-    let place = place.map(|d| {
+    let place = r.folder().map(|d| {
+        let d = d.display();
         if r.moved_to_fallback {
             format!("原位置不能存放，已改存到 {d}")
         } else {

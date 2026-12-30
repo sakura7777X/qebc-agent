@@ -95,6 +95,17 @@ struct Report {
     var failed: [Failure] = []
     var canceled = false
     var movedToFallback = false
+
+    /// 所有成品共同所在的文件夹；分散在不同地方时没有。
+    var folder: URL? {
+        let folders = made.map { $0.url.deletingLastPathComponent().standardizedFileURL.pathComponents }
+        guard var common = folders.first else { return nil }
+        for next in folders.dropFirst() {
+            common = Array(zip(common, next).prefix { $0 == $1 }.map(\.0))
+        }
+        guard common.count > 1 else { return nil }
+        return URL(fileURLWithPath: NSString.path(withComponents: common), isDirectory: true)
+    }
 }
 
 /// 成品放哪里。

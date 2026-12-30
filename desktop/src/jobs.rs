@@ -219,6 +219,19 @@ pub struct Report {
     pub moved_to_fallback: bool,
 }
 
+impl Report {
+    /// 所有成品共同所在的文件夹；分散在不同盘上时没有。
+    pub fn folder(&self) -> Option<&Path> {
+        let mut folders = self.made.iter().filter_map(|m| m.path.parent());
+        let first = folders.next()?;
+        folders
+            .try_fold(first, |common, dir| {
+                common.ancestors().find(|a| dir.starts_with(a))
+            })
+            .filter(|d| d.parent().is_some())
+    }
+}
+
 pub enum Msg {
     Started {
         index: usize,
@@ -433,6 +446,28 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let p = d.path().canonicalize().unwrap();
         (d, p)
+    }
+
+    #[test]
+    fn shared_folder_of_results() {
+        let report = |paths: &[&str]| Report {
+            made: paths
+                .iter()
+                .map(|p| Made {
+                    path: PathBuf::from(p),
+                    bytes: 1,
+                })
+                .collect(),
+            ..Default::default()
+        };
+        let folder = |paths: &[&str]| report(paths).folder().map(Path::to_path_buf);
+        assert_eq!(
+            folder(&["/a/相册/1", "/a/相册/海边/2"]),
+            Some("/a/相册".into())
+        );
+        assert_eq!(folder(&["/a/b/1"]), Some("/a/b".into()));
+        assert_eq!(folder(&["/a/1", "/b/2"]), None);
+        assert_eq!(folder(&[]), None);
     }
 
     #[test]
