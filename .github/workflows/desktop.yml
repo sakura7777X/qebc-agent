@@ -24,8 +24,8 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
-          rustup toolchain install stable --profile minimal --component clippy,rustfmt --target x86_64-pc-windows-gnu --no-self-update
+          sudo apt-get install -y -qq gcc-mingw-w64-x86-64-posix
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt --no-self-update
           rustup default stable
       - uses: actions/cache@v6
         with:
@@ -35,9 +35,7 @@ jobs:
           key: rust-${{ hashFiles('desktop/Cargo.lock') }}-${{ github.sha }}
           restore-keys: rust-${{ hashFiles('desktop/Cargo.lock') }}-
       - name: Core
-        run: |
-          ./scripts/build-core.sh linux
-          ./scripts/build-core.sh windows
+        run: ./scripts/build-core.sh linux
       - name: Released 1.1.0 tools, for compatibility checks
         run: |
           mkdir -p build/old
@@ -57,7 +55,41 @@ jobs:
           cargo fmt --check
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
-      - name: Windows program
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-test-kit
+          path: |
+            build/compat
+            build/old/qenc-decrypt-cli.exe
+          if-no-files-found: error
+  # Built on Windows: the older GNU linker in Ubuntu 24.04 produces Rust programs that crash at start.
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - name: Tools
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy --target x86_64-pc-windows-gnu --no-self-update
+          rustup default stable
+          gcc --version; ld --version
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/target
+          key: rust-win-${{ hashFiles('desktop/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: rust-win-${{ hashFiles('desktop/Cargo.lock') }}-
+      - name: Core
+        run: CC=gcc ./scripts/build-core.sh windows
+      - name: Program
         working-directory: desktop
         run: |
           cargo clippy --locked --target x86_64-pc-windows-gnu -- -D warnings
@@ -66,6 +98,10 @@ jobs:
           cargo build --locked --profile quick --features shots --target x86_64-pc-windows-gnu
           cp target/x86_64-pc-windows-gnu/quick/QENC.exe ../build/QENC-shots.exe
           ls -l ../build/*.exe
+      - name: Needs nothing but Windows itself
+        run: |
+          objdump -p build/QENC.exe | sed -n 's/.*DLL Name: //p' | sort -fu | tee dlls.txt
+          while read -r dll; do case "${dll,,}" in api-ms-win-*) continue ;; esac; test -f "/c/Windows/System32/$dll" || { echo "not part of Windows: $dll"; exit 1; }; done < dlls.txt
       - uses: actions/upload-artifact@v7
         with:
           name: QENC-windows
@@ -73,14 +109,11 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
-          name: windows-test-kit
-          path: |
-            build/QENC-shots.exe
-            build/compat
-            build/old/qenc-decrypt-cli.exe
+          name: QENC-shots
+          path: build/QENC-shots.exe
           if-no-files-found: error
   run:
-    needs: build
+    needs: [build, windows]
     strategy:
       fail-fast: false
       matrix:
@@ -96,6 +129,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: windows-test-kit
+          path: kit
+      - uses: actions/download-artifact@v8
+        with:
+          name: QENC-shots
           path: kit
       - name: Real mouse, keyboard, drag and drop
         shell: powershell

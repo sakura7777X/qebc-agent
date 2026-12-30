@@ -11,8 +11,8 @@ core() { # output-directory
 }
 case "${1:?linux, windows or apple}" in
 linux) core linux ;;
-windows) # cross-built with mingw-w64
-    export GOOS=windows GOARCH=amd64 GOAMD64=v1 CC=x86_64-w64-mingw32-gcc
+windows) # mingw-w64; set CC=gcc when already on Windows
+    export GOOS=windows GOARCH=amd64 GOAMD64=v1 CC="${CC:-x86_64-w64-mingw32-gcc}"
     core windows ;;
 apple)
     slice() { # name goos goarch sdk clang-arch min-version-flag [extra tags]
