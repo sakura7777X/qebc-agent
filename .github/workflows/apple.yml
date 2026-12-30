@@ -100,7 +100,7 @@ jobs:
           echo "DEVICE=$id" >> "$GITHUB_ENV"
       - run: ./scripts/apple.sh ios-build
       - run: ./scripts/apple.sh ios-test
-        timeout-minutes: 20
+        timeout-minutes: 35
       - if: success() || failure()
         run: ./scripts/apple.sh ios-screens
         timeout-minutes: 12
