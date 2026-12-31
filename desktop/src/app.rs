@@ -35,17 +35,13 @@ impl Pending {
             (0, _) => ("解密", "开始解密"),
             _ => ("处理", "开始"),
         };
-        let mut note = Vec::new();
-        if encrypt > 0 && decrypt > 0 {
-            note.push(format!("{encrypt} 个加密，{decrypt} 个解密"));
-        }
-        if self.skipped > 0 {
-            note.push(format!("另有 {} 个已经是 .qage，会跳过", self.skipped));
-        }
-        if note.is_empty() {
-            note.push("原文件不会改动".into());
-        }
-        (format!("{verb}这 {total} 个文件？"), note.join("；"), go)
+        let note = match (encrypt > 0 && decrypt > 0, self.skipped) {
+            (true, 0) => format!("{encrypt} 个加密，{decrypt} 个解密"),
+            (true, n) => format!("{encrypt} 个加密，{decrypt} 个解密，跳过 {n} 个 .qage"),
+            (false, 0) => "原文件不会改动".into(),
+            (false, n) => format!("另有 {n} 个已经是 .qage，会跳过"),
+        };
+        (format!("{verb}这 {total} 个文件？"), note, go)
     }
 }
 
@@ -671,7 +667,7 @@ mod tests {
         assert_eq!(ask(0, 2, 0), "解密这 2 个文件？|原文件不会改动|开始解密");
         assert_eq!(
             ask(3, 2, 1),
-            "处理这 5 个文件？|3 个加密，2 个解密；另有 1 个已经是 .qage，会跳过|开始"
+            "处理这 5 个文件？|3 个加密，2 个解密，跳过 1 个 .qage|开始"
         );
     }
 }

@@ -87,7 +87,7 @@ final class ReviewTests: Fixtures {
         XCTAssertEqual(ask(3, 0, 0), "加密这 3 个文件？|原文件不会改动|开始加密")
         XCTAssertEqual(ask(3, 0, 1), "加密这 3 个文件？|另有 1 个已经是 .qage，会跳过|开始加密")
         XCTAssertEqual(ask(0, 2, 0), "解密这 2 个文件？|原文件不会改动|开始解密")
-        XCTAssertEqual(ask(3, 2, 1), "处理这 5 个文件？|3 个加密，2 个解密；另有 1 个已经是 .qage，会跳过|开始")
+        XCTAssertEqual(ask(3, 2, 1), "处理这 5 个文件？|3 个加密，2 个解密，跳过 1 个 .qage|开始")
     }
 
     /// 放进临时副本文件夹，像从别的 App 拖来的那样。

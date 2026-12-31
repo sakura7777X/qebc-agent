@@ -26,11 +26,14 @@ struct Pending: Equatable {
         let decrypt = jobs.filter { $0.kind == .decrypt }.count, encrypt = jobs.count - decrypt
         let mixed = encrypt > 0 && decrypt > 0
         let verb = mixed ? "处理" : decrypt > 0 ? "解密" : "加密"
-        var notes: [String] = []
-        if mixed { notes.append("\(encrypt) 个加密，\(decrypt) 个解密") }
-        if skipped > 0 { notes.append("另有 \(skipped) 个已经是 .qage，会跳过") }
-        return ("\(verb)这 \(jobs.count) 个文件？", notes.isEmpty ? "原文件不会改动" : notes.joined(separator: "；"),
-                mixed ? "开始" : "开始\(verb)")
+        let note: String
+        switch (mixed, skipped) {
+        case (true, 0): note = "\(encrypt) 个加密，\(decrypt) 个解密"
+        case (true, _): note = "\(encrypt) 个加密，\(decrypt) 个解密，跳过 \(skipped) 个 .qage"
+        case (false, 0): note = "原文件不会改动"
+        case (false, _): note = "另有 \(skipped) 个已经是 .qage，会跳过"
+        }
+        return ("\(verb)这 \(jobs.count) 个文件？", note, mixed ? "开始" : "开始\(verb)")
     }
 }
 
