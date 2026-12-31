@@ -24,8 +24,8 @@ pub enum Kind {
 pub struct Job {
     pub kind: Kind,
     pub source: PathBuf,
-    /// 来自文件夹时，(文件夹名, 文件夹里的相对位置)。
-    pub inside: Option<(String, PathBuf)>,
+    /// 来自文件夹时，(拖进来的文件夹, 文件夹里的相对位置)。
+    pub inside: Option<(PathBuf, PathBuf)>,
     /// 密文写明的密钥组；开头读不出来时没有。
     pub set: Option<KeySet>,
 }
@@ -56,7 +56,7 @@ fn has_ext(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case(EXT))
 }
 
-fn file_job(source: PathBuf, inside: Option<(String, PathBuf)>) -> Job {
+fn file_job(source: PathBuf, inside: Option<(PathBuf, PathBuf)>) -> Job {
     let set = core::cipher_info(&source).ok();
     let kind = if set.is_some() || has_ext(&source) {
         Kind::Decrypt
@@ -108,9 +108,6 @@ pub fn sort(paths: Vec<PathBuf>) -> Sorted {
                 }
                 continue;
             }
-            let name = path
-                .file_name()
-                .map_or_else(|| "文件夹".into(), |n| n.to_string_lossy().into_owned());
             let all: Vec<Job> = files
                 .into_iter()
                 .map(|f| {
@@ -120,7 +117,7 @@ pub fn sort(paths: Vec<PathBuf>) -> Sorted {
                         .and_then(Path::parent)
                         .map(Path::to_path_buf)
                         .unwrap_or_default();
-                    file_job(f, Some((name.clone(), rel)))
+                    file_job(f, Some((path.clone(), rel)))
                 })
                 .collect();
             if all.is_empty() {
@@ -307,7 +304,7 @@ fn run(plan: &Plan, task: &Task, stop: &AtomicBool, send: &dyn Fn(Msg)) -> Repor
     if plan.jobs.iter().any(|j| Some(j.kind) != report.kind) {
         report.kind = None;
     }
-    let mut folders: HashMap<String, PathBuf> = HashMap::new();
+    let mut folders: HashMap<PathBuf, PathBuf> = HashMap::new();
     let mut storable: HashMap<PathBuf, bool> = HashMap::new();
     for (index, job) in plan.jobs.iter().enumerate() {
         if stop.load(Ordering::Relaxed) {
@@ -341,7 +338,7 @@ fn run_one(
     plan: &Plan,
     job: &Job,
     task: &Task,
-    folders: &mut HashMap<String, PathBuf>,
+    folders: &mut HashMap<PathBuf, PathBuf>,
     storable: &mut HashMap<PathBuf, bool>,
     report: &mut Report,
 ) -> core::Result<PathBuf> {
@@ -362,10 +359,14 @@ fn run_one(
         (Place::Beside, None) => plan.fallback.clone(),
     };
     // 集中存放时保留文件夹原来的层次；放在源文件旁边就不用了。
-    if let Some((name, rel)) = &job.inside
+    if let Some((root, rel)) = &job.inside
         && !matches!(&plan.place, Place::Beside if job.source.parent() == Some(base.as_path()))
     {
-        let top = folders.entry(name.clone()).or_insert_with(|| {
+        // 按完整位置区分：两个都叫「照片」的文件夹不能混到一起。
+        let top = folders.entry(root.clone()).or_insert_with(|| {
+            let name = root
+                .file_name()
+                .map_or_else(|| "文件夹".into(), |n| n.to_string_lossy().into_owned());
             (1..)
                 .map(|n| {
                     base.join(if n < 2 {

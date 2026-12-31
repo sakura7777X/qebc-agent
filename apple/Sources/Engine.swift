@@ -143,9 +143,7 @@ enum Engine {
 
     static func generate(in folder: URL, task: Core.Task) throws -> URL {
         try Files.withAccess([folder]) {
-            #if os(macOS)
-            try Core.makeDirectories(folder)
-            #endif
+            try Files.makeDirectories(folder)
             return try Files.writing(into: folder) { try task.generate(in: $0) }
         }
     }
@@ -153,7 +151,7 @@ enum Engine {
     static func run(_ plan: Plan, task: Core.Task, started: (Int, Job) -> Void) -> Report {
         var report = Report(kind: plan.jobs.first?.kind)
         if plan.jobs.contains(where: { $0.kind != report.kind }) { report.kind = nil }
-        var folders: [String: URL] = [:]
+        var folders: [URL: URL] = [:]
         #if os(iOS)
         // 成品先在 App 私有目录里完整做好，再一次性放到目标位置。锁屏时这里的内容也受系统保护。
         let stage: URL
@@ -186,7 +184,7 @@ enum Engine {
     }
 
     private static func runOne(_ plan: Plan, _ job: Job, _ task: Core.Task, stage: URL?,
-                               folders: inout [String: URL], report: inout Report) throws -> URL {
+                               folders: inout [URL: URL], report: inout Report) throws -> URL {
         let keys: [URL]
         if job.kind == .encrypt {
             guard let key = plan.publicKey else { throw CoreError.invalidKey }
@@ -213,16 +211,17 @@ enum Engine {
         return try Files.withAccess(scopes) {
             // 集中存放时保留文件夹原来的层次。
             if nested, let inside = job.inside {
-                let top = folders[inside.folder] ?? {
+                // 按完整位置区分：两个都叫「照片」的文件夹不能混到一起。
+                let top = folders[job.scope] ?? {
                     var n = 1
                     let name = { n < 2 ? inside.folder : "\(inside.folder) (\(n))" }
                     while Files.exists(base.appendingPathComponent(name())) { n += 1 }
                     return base.appendingPathComponent(name(), isDirectory: true)
                 }()
-                folders[inside.folder] = top
+                folders[job.scope] = top
                 base = inside.path.isEmpty ? top : top.appendingPathComponent(inside.path, isDirectory: true)
             }
-            try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+            try Files.makeDirectories(base)
             let bytes = Files.size(job.source)
             let make = { (target: URL) throws -> Void in
                 try Files.reading(job.source) { source in

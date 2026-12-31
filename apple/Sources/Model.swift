@@ -20,6 +20,18 @@ struct Pending: Equatable {
     var title: String {
         jobs.count == 1 ? jobs[0].name : "\(jobs.first?.name ?? "") 等 \(jobs.count) 个文件"
     }
+
+    /// 确认页的标题、说明和按钮。加密和解密混在一起时要说清楚。
+    var question: (title: String, note: String, go: String) {
+        let decrypt = jobs.filter { $0.kind == .decrypt }.count, encrypt = jobs.count - decrypt
+        let mixed = encrypt > 0 && decrypt > 0
+        let verb = mixed ? "处理" : decrypt > 0 ? "解密" : "加密"
+        var notes: [String] = []
+        if mixed { notes.append("\(encrypt) 个加密，\(decrypt) 个解密") }
+        if skipped > 0 { notes.append("另有 \(skipped) 个已经是 .qage，会跳过") }
+        return ("\(verb)这 \(jobs.count) 个文件？", notes.isEmpty ? "原文件不会改动" : notes.joined(separator: "；"),
+                mixed ? "开始" : "开始\(verb)")
+    }
 }
 
 enum Stage {
@@ -43,7 +55,7 @@ final class Model: ObservableObject {
     @Published var stage: Stage = .home
     @Published var page: Page?
     @Published var keys: Keys
-    @Published var output: Output { didSet { saveOutput() } }
+    @Published var output: Output { didSet { saveOutput(); holdOutput() } }
     @Published var rememberKeys: Bool { didSet { defaults.set(rememberKeys, forKey: "rememberKeys"); savePrivates() } }
     @Published var toast: String?
     @Published var fraction = 0.0
@@ -53,22 +65,44 @@ final class Model: ObservableObject {
     @Published var library: [LibraryFile] = []
 
     private let defaults: UserDefaults
+    private let home: URL
     private var task: Core.Task?
     private var timer: Timer?
     private var toastID = 0
+    /// 正在保持授权的存放文件夹。
+    private var held: URL?
+    /// 从别的 App 拖来的临时副本，这批做完就删。
+    private var copies: [URL] = []
 
-    init(defaults: UserDefaults = .standard, support: URL = Files.support) {
+    /// rescued：启动时从旧的临时副本里搬出来的私钥。
+    init(defaults: UserDefaults = .standard, support: URL = Files.support, home: URL = Files.home,
+         rescued: [URL] = []) {
         self.defaults = defaults
+        self.home = home
         var keys = Keys(folder: support)
         if let data = defaults.data(forKey: "privateKeys"),
            let saved = try? JSONDecoder().decode([Keys.Private].self, from: data) {
             keys.restore(saved)
         }
-        keys.discover(near: [Files.home])
+        keys.discover(near: [home])
         self.keys = keys
         rememberKeys = defaults.object(forKey: "rememberKeys") as? Bool ?? true
         output = Self.loadOutput(defaults)
+        holdOutput()
+        if !rescued.isEmpty {
+            for url in rescued { _ = try? self.keys.addPrivate(url) }
+            savePrivates()
+            say("以前拖进来的私钥已移到 QENC 文件夹")
+        }
         refreshLibrary()
+    }
+
+    /// 选着外部文件夹时一直保持授权：生成密钥后要读回来，做好的文件要能分享。
+    private func holdOutput() {
+        let old = held
+        held = nil
+        if case .folder(let url) = output, Files.begin(url) { held = url }
+        if let old { Files.end(old) }
     }
 
     var busy: Bool { if case .working = stage { return true } else { return false } }
@@ -104,7 +138,7 @@ final class Model: ObservableObject {
     /// 固定的存放文件夹；存到源文件旁边时没有。
     var outputFolder: URL? {
         switch output {
-        case .home: return Files.home
+        case .home: return home
         case .folder(let url): return url
         case .beside: return nil
         }
@@ -123,11 +157,37 @@ final class Model: ObservableObject {
     // MARK: 接收文件
 
     /// 选择、拖入、粘贴、从别的 App 分享，都汇到这里。
-    func take(_ urls: [URL]) {
+    /// copy：从别的 App 拖来时，装临时副本的文件夹。urls 里也可能有直接授权的原文件，那些不能动。
+    func take(_ urls: [URL], copy: URL? = nil) {
+        if let copy { copies.append(copy) }
+        // 选中的是文件夹时，读里面的密钥也要靠这份授权。
+        Files.withAccess(urls) { accept(urls, copy) }
+        clearCopies()
+    }
+
+    private func clearCopies() {
+        switch stage {
+        case .need, .confirm, .working: return
+        default: break
+        }
+        copies.forEach { try? FileManager.default.removeItem(at: $0) }
+        copies = []
+    }
+
+    private func accept(_ urls: [URL], _ copy: URL?) {
         guard !urls.isEmpty else { return }
         guard !busy else { return say("正在处理，等这批完成再放新的") }
-        let sorted = Sorted(urls)
+        var sorted = Sorted(urls)
         var bad = false
+        var stored = 0
+        if let copy {
+            sorted.privateKeys = sorted.privateKeys.compactMap { url in
+                guard Files.isInside(url, copy) else { return url }
+                guard let kept = try? Keys.keep(url, in: home) else { bad = true; return nil }
+                stored += 1
+                return kept
+            }
+        }
         var added: [String] = []
         for url in sorted.publicKeys {
             do { try keys.setPublic(url) } catch { bad = true }
@@ -135,7 +195,7 @@ final class Model: ObservableObject {
         for url in sorted.privateKeys {
             do { added.append(try keys.addPrivate(url)) } catch { bad = true }
         }
-        let gotKeys = !sorted.publicKeys.isEmpty || !sorted.privateKeys.isEmpty
+        let gotKeys = bad || !sorted.publicKeys.isEmpty || !sorted.privateKeys.isEmpty
         if gotKeys {
             savePrivates()
             if bad {
@@ -145,6 +205,8 @@ final class Model: ObservableObject {
                 say("这把私钥不是这一组的")
             } else if !sorted.publicKeys.isEmpty {
                 say(added.isEmpty ? "公钥已换好" : "公钥和私钥都记住了")
+            } else if stored > 0 {
+                say("\(stored) 把私钥已存到 QENC 文件夹")
             } else {
                 say("记住了 \(added.count) 把私钥")
             }
@@ -166,7 +228,7 @@ final class Model: ObservableObject {
         if keys.set == nil, pending.jobs.contains(where: { $0.kind == .encrypt }) {
             return show(.need(pending, .publicKey))
         }
-        var near = [Files.home]
+        var near = [home]
         if let folder = outputFolder { near.append(folder) }
         #if os(macOS)
         near += Set(pending.jobs.map { $0.source.deletingLastPathComponent() }).sorted { $0.path < $1.path }.prefix(50)
@@ -190,6 +252,7 @@ final class Model: ObservableObject {
 
     func show(_ next: Stage) {
         withAnimation(.easeInOut(duration: 0.18)) { stage = next }
+        clearCopies()
     }
 
     // MARK: 执行
@@ -227,7 +290,7 @@ final class Model: ObservableObject {
 
     private func start(_ jobs: [Job], _ pairs: [String: [URL]]) {
         let place: Place = outputFolder.map { .folder($0) } ?? .beside
-        let plan = Plan(jobs: jobs, place: place, fallback: Files.home, publicKey: keys.publicURL, privateKeys: pairs)
+        let plan = Plan(jobs: jobs, place: place, fallback: home, publicKey: keys.publicURL, privateKeys: pairs)
         let title: (Job) -> String = { $0.kind == .encrypt ? "正在加密" : "正在解密" }
         let task = begin(.working(title: title(jobs[0]), name: jobs[0].name, index: 0, total: jobs.count))
         #if os(iOS)
@@ -262,7 +325,7 @@ final class Model: ObservableObject {
     }
 
     func makeKeys() {
-        let folder = outputFolder ?? Files.home
+        let folder = outputFolder ?? home
         let task = begin(.working(title: "正在生成密钥", name: "", index: 0, total: 1))
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let result = Result { try Engine.generate(in: folder, task: task) }
@@ -278,6 +341,9 @@ final class Model: ObservableObject {
                     } catch {
                         self.finish(.failed("没能读取新密钥", Files.message(error)))
                     }
+                case .failure(CoreError.canceled):
+                    self.finish(.home)
+                    self.say("已取消")
                 case .failure(let error):
                     self.finish(.failed("没能生成密钥", Files.message(error)))
                 }
@@ -308,7 +374,7 @@ final class Model: ObservableObject {
 
     func refreshLibrary() {
         #if os(iOS)
-        library = LibraryFile.scan(Files.home)
+        library = LibraryFile.scan(home)
         #endif
     }
 }

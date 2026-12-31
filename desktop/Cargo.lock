@@ -2249,7 +2249,7 @@ checksum = "740e594f0899d249fa3a476bb2bdb6e1854ab64aa7729113a19b16db138a0a1c"
 
 [[package]]
 name = "qenc"
-version = "1.3.0"
+version = "1.3.1"
 dependencies = [
  "arboard",
  "eframe",

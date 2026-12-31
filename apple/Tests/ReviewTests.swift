@@ -17,7 +17,10 @@ final class ReviewTests: Fixtures {
         Files.end = { $0.stopAccessingSecurityScopedResource() }
     }
 
-    private func model() -> Model { Model(defaults: defaults, support: root.appendingPathComponent("support")) }
+    private func model() -> Model { {
+        try? FileManager.default.createDirectory(at: root.appendingPathComponent("home"), withIntermediateDirectories: true)
+        return Model(defaults: defaults, support: root.appendingPathComponent("support"), home: root.appendingPathComponent("home"))
+    }
 
     private func settle(_ model: Model) {
         let limit = Date().addingTimeInterval(60)
@@ -72,6 +75,92 @@ final class ReviewTests: Fixtures {
         model.take([folder])
         XCTAssertNotNil(model.keys.set, model.toast ?? "")
         XCTAssertEqual(model.keys.privates.count, 2, model.toast ?? "")
+    }
+
+    func testMixedBatchSaysSo() throws {
+        func ask(_ encrypt: Int, _ decrypt: Int, _ skipped: Int) -> String {
+            let job = { (kind: JobKind) in Job(kind: kind, source: self.root, scope: self.root, inside: nil, set: nil) }
+            let q = Pending(jobs: Array(repeating: job(.encrypt), count: encrypt) + Array(repeating: job(.decrypt), count: decrypt),
+                            skipped: skipped).question
+            return "\(q.title)|\(q.note)|\(q.go)"
+        }
+        XCTAssertEqual(ask(3, 0, 0), "加密这 3 个文件？|原文件不会改动|开始加密")
+        XCTAssertEqual(ask(3, 0, 1), "加密这 3 个文件？|另有 1 个已经是 .qage，会跳过|开始加密")
+        XCTAssertEqual(ask(0, 2, 0), "解密这 2 个文件？|原文件不会改动|开始解密")
+        XCTAssertEqual(ask(3, 2, 1), "处理这 5 个文件？|3 个加密，2 个解密；另有 1 个已经是 .qage，会跳过|开始")
+    }
+
+    /// 放进临时副本文件夹，像从别的 App 拖来的那样。
+    private func copy(_ name: String, _ fixtureName: String) throws -> (folder: URL, file: URL) {
+        let folder = try Files.copiesFolder()
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("0/\(name)")
+        try Files.makeDirectories(file.deletingLastPathComponent())
+        try FileManager.default.copyItem(at: fixture(fixtureName), to: file)
+        return (folder, file)
+    }
+
+    func testDroppedCopyIsDeletedAfterUse() throws {
+        let model = model()
+        model.output = .folder(root.appendingPathComponent("out"))
+        // 还没有公钥：停下来要，这时副本必须留着。
+        let plain = try copy("合同.txt", "plaintext.bin")
+        model.take([plain.file], copy: plain.folder)
+        guard case .need = model.stage else { return XCTFail("\(model.stage)") }
+        XCTAssertTrue(Files.exists(plain.file))
+        // 公钥也是拖来的副本，补上后自动接着做，做完两份都删。
+        let pub = try copy("public.qpub", "public.qpub")
+        model.take([pub.file], copy: pub.folder)
+        settle(model)
+        guard case .done(let report) = model.stage else { return XCTFail("\(model.stage)") }
+        XCTAssertEqual(report.made.count, 1, "\(report)")
+        XCTAssertFalse(Files.exists(plain.folder))
+        XCTAssertFalse(Files.exists(pub.folder))
+        XCTAssertNotNil(model.keys.publicURL)
+
+        let dropped = try copy("合同.txt", "reference.qage")
+        model.take([dropped.file], copy: dropped.folder)
+        guard case .need = model.stage else { return XCTFail("\(model.stage)") }
+        model.back()
+        XCTAssertFalse(Files.exists(dropped.folder), "取消后也要删")
+    }
+
+    func testDroppedPrivateKeyIsKeptOnceAndOriginalsStay() throws {
+        let model = model(), id = try Core.privateID(fixture("A.txt"))
+        for _ in 0..<2 {
+            let key = try copy("A.qkey", "A.txt")
+            model.take([key.file], copy: key.folder)
+            XCTAssertFalse(Files.exists(key.folder))
+            XCTAssertTrue(model.keys.have(id), model.toast ?? "")
+        }
+        let kept = root.appendingPathComponent("home/QENC-keys-拖入")
+        XCTAssertEqual(try names(kept), ["\(id).qkey"])
+        XCTAssertEqual(try mode(kept), 0o700)
+        XCTAssertEqual(try mode(kept.appendingPathComponent("\(id).qkey")), 0o600)
+
+        // 直接授权的原文件和副本一起拖来：原文件原地不动。
+        let original = try write("我的/B.qkey", Data(contentsOf: fixture("B.txt")))
+        let other = try copy("C.qkey", "C.txt")
+        model.take([original, other.file], copy: other.folder)
+        XCTAssertTrue(Files.exists(original))
+        XCTAssertEqual(model.keys.privates.count, 3)
+        XCTAssertEqual(try names(kept).count, 2)
+    }
+
+    /// 从 1.3.0 升上来：清掉残留的明文副本，但私钥先搬走。
+    func testSweepRemovesLeftoversButSavesPrivateKeys() throws {
+        let temp = root.appendingPathComponent("tmp", isDirectory: true), home = root.appendingPathComponent("home", isDirectory: true)
+        let a = UUID().uuidString, b = UUID().uuidString
+        _ = try write("tmp/\(a)/合同.txt", Data("明文".utf8))
+        _ = try write("tmp/\(b)/私钥.qkey", Data(contentsOf: fixture("A.txt")))
+        _ = try write("tmp/qenc-work-0/x", Data("明文".utf8))
+        _ = try write("tmp/别的/x", Data("别人的".utf8))
+        let rescued = Files.sweep(temp, home: home)
+        XCTAssertEqual(try names(temp), ["别的"])
+        XCTAssertEqual(rescued.count, 1)
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(rescued.first)), try Data(contentsOf: fixture("A.txt")))
+        let model = Model(defaults: defaults, support: root.appendingPathComponent("support"), home: home, rescued: rescued)
+        XCTAssertTrue(model.keys.have(try Core.privateID(fixture("A.txt"))))
     }
 
     func testCancelledKeyGenerationGoesHome() throws {

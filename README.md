@@ -1,4 +1,4 @@
-# QENC 1.3.0
+# QENC 1.3.1
 
 公钥加密、三把私钥任意两把解密，不需要 PIN。采用官方 age 的
 ML-KEM-768 + X25519 混合公钥封装和 age 流式认证加密。
@@ -13,13 +13,13 @@ ML-KEM-768 + X25519 混合公钥封装和 age 流式认证加密。
 
 | 设备 | 文件 | 说明 |
 |---|---|---|
-| Windows 10 / 11 | `QENC-Windows-1.3.0.exe` | 双击就用，不用安装。加密、解密、生成密钥都在这一个程序里 |
-| Mac（macOS 15 起） | `QENC-macOS-1.3.0.zip` | Intel 和 Apple 芯片通用。没有经过 Apple 公证，第一次打开见下文 |
-| iPhone / iPad（16.5 起） | `QENC-iPhone-1.3.0.ipa` | 用巨魔（TrollStore）安装，会直接替换旧版并保留里面的密钥 |
+| Windows 10 / 11 | `QENC-Windows-1.3.1.exe` | 双击就用，不用安装。加密、解密、生成密钥都在这一个程序里 |
+| Mac（macOS 15 起） | `QENC-macOS-1.3.1.zip` | Intel 和 Apple 芯片通用。没有经过 Apple 公证，第一次打开见下文 |
+| iPhone / iPad（16.5 起） | `QENC-iPhone-1.3.1.ipa` | 用巨魔（TrollStore）安装，会直接替换旧版并保留里面的密钥 |
 | Linux x86_64 | `qenc-encrypt`、`qenc-decrypt-cli` | 和 1.1.0 完全相同的文件 |
 
 加密格式从 1.0.0 起没有变过，各版本、各平台做的文件都能互相解开。
-版本说明见 [1.3.0](docs/RELEASE_1.3.0.md)，格式见[协议规范](docs/FORMAT.md)，历史记录见[构建报告](BUILD_REPORT.md)。
+版本说明见 [1.3.1](docs/RELEASE_1.3.1.md)、[1.3.0](docs/RELEASE_1.3.0.md)，格式见[协议规范](docs/FORMAT.md)，历史记录见[构建报告](BUILD_REPORT.md)。
 
 ## 怎么用（Windows、Mac、iPhone 相同）
 
@@ -31,6 +31,7 @@ ML-KEM-768 + X25519 混合公钥封装和 age 流式认证加密。
 - 同名文件从不覆盖，会另起名字，比如「报告 (2).txt」。原文件不会改动。
 - 解密需要三把私钥里的任意两把。缺密钥时会告诉你差几把，补上后自动接着做。
 - 程序只记住密钥文件在哪，从不保存私钥内容。设置里可以关掉。
+  例外：在 iPhone 上从别的 App 拖进来的私钥只是临时副本，会存进 QENC 文件夹，免得下次找不到。
 - **三把私钥请分开备份。丢了两把，文件就再也解不开。**
 
 一套密钥包含 `public.qpub`（公钥，可以交给 Linux agent）和三个 `<编号>.qkey`（私钥）。
