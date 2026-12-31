@@ -38,13 +38,15 @@ struct KeySet: Equatable, Hashable, Codable {
 
 /// Go 写的加密核心。算法和文件格式都在那边，这里只负责调用。
 enum Core {
-    private static func take(_ raw: UnsafeMutablePointer<CChar>?) throws -> [String] {
+    /// 成功时返回「OK」后面的全部内容。路径里可能有换行，所以整段交回去，不在这里拆。
+    @discardableResult
+    private static func take(_ raw: UnsafeMutablePointer<CChar>?) throws -> String {
         guard let raw else { throw CoreError.io }
         defer { qenc_free(raw) }
-        var lines = String(cString: raw).components(separatedBy: "\n")
-        let code = lines.removeFirst()
-        guard code == "OK" else { throw CoreError(rawValue: code) ?? .io }
-        return lines
+        let text = String(cString: raw)
+        if text == "OK" { return "" }
+        guard text.hasPrefix("OK\n") else { throw CoreError(rawValue: text) ?? .io }
+        return String(text.dropFirst(3))
     }
 
     private static func withPath<T>(_ url: URL, _ body: (UnsafeMutablePointer<CChar>) throws -> T) throws -> T {
@@ -53,7 +55,8 @@ enum Core {
         return try body(copy)
     }
 
-    private static func keySet(_ lines: [String]) throws -> KeySet {
+    private static func keySet(_ text: String) throws -> KeySet {
+        let lines = text.components(separatedBy: "\n")
         guard lines.count == 4 else { throw CoreError.io }
         return KeySet(fingerprint: lines[0], ids: Array(lines[1...]))
     }
@@ -68,17 +71,11 @@ enum Core {
     }
 
     static func privateID(_ url: URL) throws -> String {
-        guard let id = try withPath(url, { try take(qenc_private_info($0)) }).first else { throw CoreError.io }
-        return id
+        try withPath(url) { try take(qenc_private_info($0)) }
     }
 
     static func workspace(in parent: URL) throws -> URL {
-        guard let path = try withPath(parent, { try take(qenc_workspace($0)) }).first else { throw CoreError.io }
-        return URL(fileURLWithPath: path, isDirectory: true)
-    }
-
-    static func makeDirectories(_ url: URL) throws {
-        _ = try withPath(url) { try take(qenc_make_dirs($0)) }
+        URL(fileURLWithPath: try withPath(parent) { try take(qenc_workspace($0)) }, isDirectory: true)
     }
 
     /// 可取消、可查询进度的操作。
@@ -97,10 +94,7 @@ enum Core {
         }
 
         func generate(in parent: URL) throws -> URL {
-            guard let path = try Core.withPath(parent, { try Core.take(qenc_generate(handle, $0)) }).first else {
-                throw CoreError.io
-            }
-            return URL(fileURLWithPath: path, isDirectory: true)
+            URL(fileURLWithPath: try Core.withPath(parent) { try Core.take(qenc_generate(handle, $0)) }, isDirectory: true)
         }
 
         func encrypt(_ source: URL, to target: URL, publicKey: URL) throws {

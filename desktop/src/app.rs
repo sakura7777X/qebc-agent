@@ -24,6 +24,27 @@ pub struct Pending {
     pub confirm: bool,
 }
 
+impl Pending {
+    /// 确认页的标题、说明和按钮。加密和解密混在一起时要说清楚。
+    pub fn question(&self) -> (String, String, &'static str) {
+        let total = self.jobs.len();
+        let decrypt = self.jobs.iter().filter(|j| j.kind == Kind::Decrypt).count();
+        let encrypt = total - decrypt;
+        let (verb, go) = match (encrypt, decrypt) {
+            (_, 0) => ("加密", "开始加密"),
+            (0, _) => ("解密", "开始解密"),
+            _ => ("处理", "开始"),
+        };
+        let note = match (encrypt > 0 && decrypt > 0, self.skipped) {
+            (true, 0) => format!("{encrypt} 个加密，{decrypt} 个解密"),
+            (true, n) => format!("{encrypt} 个加密，{decrypt} 个解密，跳过 {n} 个 .qage"),
+            (false, 0) => "原文件不会改动".into(),
+            (false, n) => format!("另有 {n} 个已经是 .qage，会跳过"),
+        };
+        (format!("{verb}这 {total} 个文件？"), note, go)
+    }
+}
+
 pub struct Working {
     pub index: usize,
     pub total: usize,
@@ -507,7 +528,7 @@ impl App {
             }
             Action::OpenOutput => {
                 if let Some(dir) = self.output_dir() {
-                    let _ = std::fs::create_dir_all(&dir);
+                    let _ = crate::core::make_dirs(&dir);
                     platform::open_dir(&dir);
                 }
             }
@@ -612,5 +633,41 @@ impl App {
 impl App {
     pub fn shots(&mut self) -> &mut crate::shots::Shots {
         &mut self.shots
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mixed_batches_say_so() {
+        let ask = |encrypt: usize, decrypt: usize, skipped| {
+            let job = |kind| Job {
+                kind,
+                source: "a".into(),
+                inside: None,
+                set: None,
+            };
+            let mut jobs = vec![job(Kind::Encrypt); encrypt];
+            jobs.extend(vec![job(Kind::Decrypt); decrypt]);
+            let p = Pending {
+                jobs,
+                skipped,
+                confirm: true,
+            };
+            let (title, note, go) = p.question();
+            format!("{title}|{note}|{go}")
+        };
+        assert_eq!(ask(3, 0, 0), "加密这 3 个文件？|原文件不会改动|开始加密");
+        assert_eq!(
+            ask(3, 0, 1),
+            "加密这 3 个文件？|另有 1 个已经是 .qage，会跳过|开始加密"
+        );
+        assert_eq!(ask(0, 2, 0), "解密这 2 个文件？|原文件不会改动|开始解密");
+        assert_eq!(
+            ask(3, 2, 1),
+            "处理这 5 个文件？|3 个加密，2 个解密，跳过 1 个 .qage|开始"
+        );
     }
 }

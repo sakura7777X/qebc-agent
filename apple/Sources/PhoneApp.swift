@@ -4,9 +4,13 @@ import UniformTypeIdentifiers
 
 @main
 struct QENCApp: App {
-    @StateObject private var model = Model()
+    @StateObject private var model: Model
 
-    init() { Demo.prepare() }
+    init() {
+        Demo.prepare()
+        let rescued = Files.sweep(FileManager.default.temporaryDirectory, home: Files.home)
+        _model = StateObject(wrappedValue: Model(rescued: rescued))
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -75,28 +79,30 @@ struct PhoneView: View {
         return true
     }
 
-    /// 从别的 App 拖来的文件只是临时副本，先收进 App 的临时目录。
+    /// 从别的 App 拖来的文件往往只是临时副本，先收进受保护的临时文件夹，做完就删。
     private func load(_ providers: [NSItemProvider]) {
+        guard let folder = try? Files.copiesFolder() else { return model.say("储存空间不够") }
         let group = DispatchGroup()
-        var urls: [URL] = []
-        for provider in providers {
+        var urls: [(Int, URL)] = []
+        for (index, provider) in providers.enumerated() {
             guard let type = provider.registeredTypeIdentifiers.first else { continue }
             group.enter()
             _ = provider.loadInPlaceFileRepresentation(forTypeIdentifier: type) { url, inPlace, _ in
                 var kept = url
                 if let url, !inPlace {
-                    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-                    let copy = folder.appendingPathComponent(url.lastPathComponent)
-                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    let place = folder.appendingPathComponent("\(index)", isDirectory: true)
+                    let copy = place.appendingPathComponent(url.lastPathComponent)
+                    try? Files.makeDirectories(place)
                     kept = (try? FileManager.default.copyItem(at: url, to: copy)) == nil ? nil : copy
+                    Files.protect(place)
                 }
                 DispatchQueue.main.async {
-                    if let kept { urls.append(kept) }
+                    if let kept { urls.append((index, kept)) }
                     group.leave()
                 }
             }
         }
-        group.notify(queue: .main) { model.take(urls) }
+        group.notify(queue: .main) { model.take(urls.sorted { $0.0 < $1.0 }.map(\.1), copy: folder) }
     }
 }
 

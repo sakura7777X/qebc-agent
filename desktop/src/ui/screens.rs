@@ -535,14 +535,7 @@ fn need_keys(ui: &Ui, l: &Layout, p: &Pending, need: &Need, out: &mut Actions) {
 fn confirm(ui: &Ui, l: &Layout, p: &Pending, out: &mut Actions) {
     drop_zone(ui, l, 0.0, drag_amount(ui, false));
     let cx = l.body.center().x;
-    let decrypt = p.jobs.iter().all(|j| j.kind == Kind::Decrypt);
-    let verb = if decrypt { "解密" } else { "加密" };
-    let title = format!("{verb}这 {} 个文件？", p.jobs.len());
-    let note = if p.skipped > 0 {
-        format!("另有 {} 个已经是 .qage，会跳过", p.skipped)
-    } else {
-        "原文件不会改动".to_owned()
-    };
+    let (title, note, go) = p.question();
     lines(
         ui,
         cx,
@@ -552,8 +545,7 @@ fn confirm(ui: &Ui, l: &Layout, p: &Pending, out: &mut Actions) {
             (&note, 13.0, false, theme::INK_2),
         ],
     );
-    let go = format!("开始{verb}");
-    match w::buttons(ui, cx, l.body.top() + 152.0, &[&go, "取消"]) {
+    match w::buttons(ui, cx, l.body.top() + 152.0, &[go, "取消"]) {
         Some(0) => out.push(Action::Go),
         Some(_) => out.push(Action::Back),
         None => {}

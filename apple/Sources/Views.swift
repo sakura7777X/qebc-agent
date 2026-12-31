@@ -141,12 +141,11 @@ struct StageCard: View {
     }
 
     private func confirm(_ pending: Pending) -> some View {
-        let verb = pending.jobs.allSatisfy { $0.kind == .decrypt } ? "解密" : "加密"
-        return layout(title: "\(verb)这 \(pending.jobs.count) 个文件？",
-                      note: pending.skipped > 0 ? "另有 \(pending.skipped) 个已经是 .qage，会跳过" : "原文件不会改动") {
+        let ask = pending.question
+        return layout(title: ask.title, note: ask.note) {
             Mark(size: glyph)
         } actions: {
-            Button("开始\(verb)") { model.advance(pending) }.buttonStyle(SolidButton())
+            Button(ask.go) { model.advance(pending) }.buttonStyle(SolidButton())
             Button("取消") { model.back() }.buttonStyle(SolidButton(primary: false))
         }
     }

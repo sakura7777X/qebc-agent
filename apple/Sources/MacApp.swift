@@ -66,7 +66,9 @@ extension Model {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.prompt = "存到这里"
-        if panel.runModal() == .OK, let url = panel.url { output = .folder(url) }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        // exFAT U 盘这类位置保证不了「不覆盖」和只有本人可读，选的时候就说，别等到处理文件时才失败。
+        if Engine.canStore(url) { output = .folder(url) } else { say(CoreError.unsafePath.localizedDescription) }
     }
 
     /// 支持在访达里复制的文件，也支持复制的路径文字。

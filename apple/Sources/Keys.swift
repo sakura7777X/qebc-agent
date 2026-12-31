@@ -58,9 +58,13 @@ struct Keys {
 
     @discardableResult
     mutating func addPrivate(_ url: URL) throws -> String {
+        // 文件夹里的单个文件离开文件夹的授权就打不开，书签还原出来的地址才自带授权。
+        var place = url
         let id = try Files.withAccess([url]) {
             let id = try Files.reading(url) { try Core.privateID($0) }
             let bookmark = (try? url.bookmarkData()) ?? Data()
+            var stale = false
+            place = (try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &stale)) ?? url
             let entry = Private(id: id, bookmark: bookmark, name: url.lastPathComponent)
             if let index = privates.firstIndex(where: { $0.id == id }) {
                 privates[index] = entry
@@ -69,8 +73,24 @@ struct Keys {
             }
             return id
         }
-        located[id] = url
+        located[id] = place
         return id
+    }
+
+    /// 拖来的私钥只是临时副本，搬进 QENC 文件夹长期保存。同一把已经在了就只删副本。
+    static func keep(_ url: URL, in home: URL) throws -> URL {
+        let id = try Files.reading(url) { try Core.privateID($0) }
+        let folder = home.appendingPathComponent("QENC-keys-拖入", isDirectory: true)
+        try Files.makeDirectories(folder)
+        let target = folder.appendingPathComponent("\(id).qkey")
+        if Files.exists(target) {
+            guard check(target, is: id) else { throw CoreError.exists }
+            try? FileManager.default.removeItem(at: url)
+        } else {
+            try FileManager.default.moveItem(at: url, to: target)
+            chmod(target.path, 0o600)
+        }
+        return target
     }
 
     mutating func forget() {
@@ -114,7 +134,7 @@ struct Keys {
             folders = places
             for place in places {
                 let url = place.appendingPathComponent("\(id).qkey")
-                if Files.exists(url), Self.check(url, is: id), (try? addPrivate(url)) != nil { return url }
+                if Files.exists(url), Self.check(url, is: id), (try? addPrivate(url)) != nil { return located[id] }
             }
             return nil
         }

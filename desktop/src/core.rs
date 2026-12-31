@@ -84,7 +84,8 @@ fn c(path: &Path) -> Result<CString> {
     CString::new(text).map_err(|_| Error::Io)
 }
 
-fn take(raw: *mut c_char) -> Result<Vec<String>> {
+/// 成功时返回「OK」后面的全部内容。路径里可能有换行，所以整段交回去，不在这里拆。
+fn take(raw: *mut c_char) -> Result<String> {
     if raw.is_null() {
         return Err(Error::Io);
     }
@@ -94,11 +95,10 @@ fn take(raw: *mut c_char) -> Result<Vec<String>> {
         qenc_free(raw);
         text
     };
-    let mut lines = text.split('\n').map(str::to_owned);
-    match lines.next().as_deref() {
-        Some("OK") => Ok(lines.collect()),
-        Some(code) => Err(Error::parse(code)),
-        None => Err(Error::Io),
+    match text.split_once('\n') {
+        Some(("OK", rest)) => Ok(rest.to_owned()),
+        None if text == "OK" => Ok(String::new()),
+        _ => Err(Error::parse(&text)),
     }
 }
 
@@ -109,7 +109,8 @@ pub struct KeySet {
     pub ids: [String; 3],
 }
 
-fn key_set(mut lines: Vec<String>) -> Result<KeySet> {
+fn key_set(text: String) -> Result<KeySet> {
+    let mut lines: Vec<String> = text.split('\n').map(str::to_owned).collect();
     if lines.len() != 4 {
         return Err(Error::Io);
     }
@@ -133,9 +134,7 @@ pub fn cipher_info(path: &Path) -> Result<KeySet> {
 
 pub fn private_id(path: &Path) -> Result<String> {
     let p = c(path)?;
-    take(unsafe { qenc_private_info(p.as_ptr()) })?
-        .pop()
-        .ok_or(Error::Io)
+    take(unsafe { qenc_private_info(p.as_ptr()) })
 }
 
 pub fn make_dirs(path: &Path) -> Result<()> {
@@ -163,10 +162,7 @@ impl Task {
 
     pub fn generate(&self, parent: &Path) -> Result<PathBuf> {
         let p = c(parent)?;
-        take(unsafe { qenc_generate(self.0, p.as_ptr()) })?
-            .pop()
-            .map(PathBuf::from)
-            .ok_or(Error::Io)
+        take(unsafe { qenc_generate(self.0, p.as_ptr()) }).map(PathBuf::from)
     }
 
     pub fn encrypt(&self, source: &Path, target: &Path, public: &Path) -> Result<()> {
