@@ -535,6 +535,29 @@ mod tests {
     }
 
     #[test]
+    fn folders_with_the_same_name_stay_apart() {
+        let (_d, d) = dir();
+        for year in ["2025", "2026"] {
+            fs::create_dir_all(d.join(year).join("照片")).unwrap();
+            fs::write(d.join(year).join("照片/1.txt"), year).unwrap();
+        }
+        let out = d.join("out");
+        let sorted = sort(vec![d.join("2025/照片"), d.join("2026/照片")]);
+        finish(plan(sorted.jobs, Place::Folder(out.clone())));
+        assert!(out.join("照片/1.txt.qage").is_file());
+        assert!(out.join("照片 (2)/1.txt.qage").is_file());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn folder_name_with_newline() {
+        let (_d, d) = dir();
+        let odd = d.join("上\n下");
+        fs::create_dir(&odd).unwrap();
+        assert!(Task::new().generate(&odd).unwrap().is_dir());
+    }
+
+    #[test]
     fn damaged_file_leaves_nothing_and_others_continue() {
         let (_d, d) = dir();
         let mut bytes = fs::read(fixture("reference.qage")).unwrap();

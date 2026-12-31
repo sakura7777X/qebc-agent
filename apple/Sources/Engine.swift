@@ -263,7 +263,7 @@ enum Engine {
     }
 
     /// 核心靠「只在不存在时改名」保证不覆盖；exFAT U 盘等位置做不到，就换地方存。
-    private static func canStore(_ folder: URL) -> Bool {
+    static func canStore(_ folder: URL) -> Bool {
         #if os(macOS)
         let values = try? folder.resourceValues(forKeys: [.volumeSupportsExclusiveRenamingKey, .volumeIsReadOnlyKey])
         return values?.volumeSupportsExclusiveRenaming != false && values?.volumeIsReadOnly != true

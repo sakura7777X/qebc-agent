@@ -5,10 +5,14 @@ import Foundation
 enum Files {
     /// 授权在整个操作期间有效。App 自己目录里的文件返回 false 属于正常情况。
     static func withAccess<T>(_ urls: [URL], _ body: () throws -> T) rethrows -> T {
-        let started = urls.filter { $0.startAccessingSecurityScopedResource() }
-        defer { started.reversed().forEach { $0.stopAccessingSecurityScopedResource() } }
+        let started = urls.filter { begin($0) }
+        defer { started.reversed().forEach { end($0) } }
         return try body()
     }
+
+    /// 测试会换掉这两个，用来模拟「没授权就打不开」的外部文件夹。
+    static var begin: (URL) -> Bool = { $0.startAccessingSecurityScopedResource() }
+    static var end: (URL) -> Void = { $0.stopAccessingSecurityScopedResource() }
 
     /// 核心拒绝带符号链接的路径，而系统给出的 /var 就是链接，所以先换成真实路径。
     static func physical(_ url: URL) throws -> URL {
