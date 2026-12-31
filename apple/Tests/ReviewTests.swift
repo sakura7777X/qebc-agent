@@ -17,7 +17,7 @@ final class ReviewTests: Fixtures {
         Files.end = { $0.stopAccessingSecurityScopedResource() }
     }
 
-    private func model() -> Model { {
+    private func model() -> Model {
         try? FileManager.default.createDirectory(at: root.appendingPathComponent("home"), withIntermediateDirectories: true)
         return Model(defaults: defaults, support: root.appendingPathComponent("support"), home: root.appendingPathComponent("home"))
     }
